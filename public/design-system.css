@@ -43,3 +43,55 @@ html[data-bb-theme=dark] body.bb-app .muted,html[data-bb-theme=dark] body.bb-app
 html[data-bb-theme=dark] body.bb-app .contact.selected,html[data-bb-theme=dark] body.bb-app .contact:hover,html[data-bb-theme=dark] body.bb-app #contacts div:hover,html[data-bb-theme=dark] body.bb-app #group-calls div:hover{background:#344b69}
 html[data-bb-theme=dark] body.bb-app .suggestion,html[data-bb-theme=dark] body.bb-app .new-chat,html[data-bb-theme=dark] body.bb-app .bubble pre,html[data-bb-theme=dark] body.bb-app .bubble code,html[data-bb-theme=dark] body.bb-app .md-table th{background:#31455e;color:#e5edf8}
 @media(max-width:750px){body.bb-app header{height:auto;min-height:66px;flex-wrap:wrap;padding-block:10px}body.bb-app .bb-tools{width:100%;justify-content:flex-end}body.bb-app .bb-tools button{font-size:11px;padding:6px 8px}}
+
+/* Browser appearance uses the same preference as the apps. */
+html[data-bb-theme=light]{color-scheme:light}
+html[data-bb-theme=dark] body:not(.bb-app),
+html[data-bb-theme=dark] body:not(.bb-app) .homepage,
+html[data-bb-theme=dark] .tab-home,
+html[data-bb-theme=dark] .tab-frames{background:#172337;color:#e5edf8}
+html[data-bb-theme=dark] .browser-chrome{background:#111c2c;border-color:#40536d}
+html[data-bb-theme=dark] .navigation-bar,
+html[data-bb-theme=dark] .browser-tab[aria-selected="true"]{background:#24354b;color:#f1f5f9;border-color:#40536d}
+html[data-bb-theme=dark] .browser-tab{background:#1b2b40;color:#c1cde0}
+html[data-bb-theme=dark] .chrome-button,
+html[data-bb-theme=dark] .chrome-button:disabled:hover{background:#344b69;color:#e5edf8}
+html[data-bb-theme=dark] .chrome-button:not(:disabled):hover,
+html[data-bb-theme=dark] .tab-close:hover{background:#456080}
+html[data-bb-theme=dark] .tab-address-form,
+html[data-bb-theme=dark] .tab-home .search-box,
+html[data-bb-theme=dark] .homepage .search-box{background:#24354b;border-color:#40536d;box-shadow:none}
+html[data-bb-theme=dark] #tab-address,
+html[data-bb-theme=dark] #sj-address,
+html[data-bb-theme=dark] .tab-home .tab-home-input{background:transparent;color:#e5edf8}
+html[data-bb-theme=dark] #tab-address::placeholder,
+html[data-bb-theme=dark] #sj-address::placeholder,
+html[data-bb-theme=dark] .tab-home .tab-home-input::placeholder{color:#b9cbe0}
+html[data-bb-theme=dark] .tab-address-form button{background:#344b69;color:#e5edf8}
+html[data-bb-theme=dark] .search-box svg,
+html[data-bb-theme=dark] .search-box button{color:#b9cbe0}
+html[data-bb-theme=dark] .tab-home .search-box button:hover,
+html[data-bb-theme=dark] .homepage .search-box button:hover{background:#344b69}
+html[data-bb-theme=dark] .tab-home-footer,
+html[data-bb-theme=dark] .site-footer,
+html[data-bb-theme=dark] .tab-home-footer a,
+html[data-bb-theme=dark] .site-footer a{color:#b9cbe0;border-color:#40536d}
+html[data-bb-theme=dark] .profile-menu,
+html[data-bb-theme=dark] .bookmarks-panel{background:#24354b;color:#e5edf8;border-color:#40536d}
+html[data-bb-theme=dark] .profile-menu small,
+html[data-bb-theme=dark] .bookmark-open,
+html[data-bb-theme=dark] .bookmark-remove,
+html[data-bb-theme=dark] .bookmarks-heading button,
+html[data-bb-theme=dark] .bookmarks-empty{color:#c1cde0}
+html[data-bb-theme=dark] .bookmark-row:hover{background:#344b69}
+.profile-menu .bb-profile-tools{margin:0 0 8px;gap:7px}
+.profile-menu .bb-profile-tools button{min-height:36px;border:1px solid #d2e0fa;background:#edf3ff;color:#174d9c;font-weight:600}
+html[data-bb-theme=dark] .profile-menu #admin-link:not([hidden]),
+html[data-bb-theme=dark] .profile-menu .bobertgpt-menu-link,
+html[data-bb-theme=dark] .profile-menu button,
+html[data-bb-theme=dark] .profile-menu .bb-profile-tools button{background:#344b69;color:#e5edf8;border-color:#40536d;box-shadow:none}
+html[data-bb-theme=dark] .profile-menu button:hover,
+html[data-bb-theme=dark] .profile-menu #admin-link:not([hidden]):hover,
+html[data-bb-theme=dark] .profile-menu .bobertgpt-menu-link:hover{background:#456080}
+body.bb-app header .back{display:inline-flex;align-items:center;white-space:nowrap;margin-left:auto;background:#edf3ff;border:1px solid #d2e0fa;color:#174d9c;padding:9px 14px;font-weight:600;text-decoration:none;border-radius:10px}
+html[data-bb-theme=dark] body.bb-app header .back{background:#344b69;color:#e5edf8;border-color:#40536d}
