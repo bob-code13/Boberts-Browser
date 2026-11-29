@@ -27,3 +27,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Run ESLint
         run: pnpm exec eslint ./src/ ./public/
+      - name: Check JavaScript syntax
+        run: find src public test -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Run messaging integration tests
+        run: node --test test/messages.test.js
