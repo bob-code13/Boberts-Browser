@@ -17,3 +17,13 @@ body.bb-app #send:not(.send){background:var(--bb-blue);color:white}
 body.bb-app .avatar,body.bb-app .contact-avatar{border-radius:50%}
 body.bb-app .videos .avatar{border-radius:16px}
 @media(prefers-reduced-motion:reduce){button,a{transition:none!important}}
+
+/* Shared preferences and app navigation */
+.bb-tools{position:fixed;right:12px;bottom:12px;z-index:1000;display:flex;gap:6px;padding:6px;background:var(--bb-surface);border:1px solid var(--bb-border);border-radius:16px;box-shadow:0 4px 18px #17233720}
+.bb-tools button,.bb-panel button,.bb-panel a{font:600 13px var(--bb-font);border:0;border-radius:10px;padding:9px 12px;background:#e1ebff;color:#174d9c;text-decoration:none;cursor:pointer}
+.bb-panel{max-width:min(420px,90vw);width:100%;padding:22px;color:var(--bb-ink);background:white}.bb-panel label{display:block;margin:12px 0}.bb-panel a{display:block;margin:8px 0}.bb-panel select{padding:8px}.bb-panel h2{margin-top:0}
+body.in-call .bb-tools,body.call-only .bb-tools,body.direct .bb-tools,body.finished .bb-tools,body:has(#group-frame:not([hidden])) .bb-tools{display:none}
+html[data-bb-theme=dark]{color-scheme:dark;--bb-surface:#24354b;--bb-border:#40536d;--bb-ink:#e5edf8;--bb-muted:#b9cbe0}
+html[data-bb-theme=dark] body.bb-app:not(.in-call):not(.call-only):not(.direct):not(.finished){background:#172337;color:#e5edf8}
+html[data-bb-theme=dark] .bb-panel,html[data-bb-theme=dark] body.bb-app header,html[data-bb-theme=dark] body.bb-app .sidebar,html[data-bb-theme=dark] body.bb-app .main,html[data-bb-theme=dark] body.bb-app section,html[data-bb-theme=dark] body.bb-app .app[href]{background:#24354b;color:#e5edf8;border-color:#40536d}
+html[data-bb-theme=dark] body.bb-app input,html[data-bb-theme=dark] body.bb-app textarea,html[data-bb-theme=dark] body.bb-app select{background:#172337;color:#e5edf8;border-color:#40536d}
