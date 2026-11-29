@@ -40,7 +40,7 @@ test("private and group messaging permissions, replies, edits, reactions, and ca
   await good(post(0,"/api/message-action",{group:g.id,id:gm.id,action:"edit",text:"edited group"}));
   await good(post(1,"/api/group-messages",{id:g.id,text:"group reply",replyTo:gm.id}));
   const gr=await good(req(2,"GET","/api/group-messages?id="+g.id));assert.equal(gr[0].text,"edited group");assert.equal(gr[1].replyTo,gm.id);
-  const call=await good(post(0,"/api/calls",{to:id,mode:"voice",sdp:"test"}));
+  const call=await good(post(0,"/api/calls",{action:"start",to:id,mode:"voice",sdp:"test"}));
   let people=await good(req(2,"GET","/api/messages/people"));assert.equal(people.people.find(p=>p.id===id).busy,true);
   await good(post(0,"/api/calls",{action:"end",id:call.id}));
   people=await good(req(2,"GET","/api/messages/people"));assert.equal(people.people.find(p=>p.id===id).busy,false);
