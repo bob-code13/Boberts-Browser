@@ -27,3 +27,19 @@ html[data-bb-theme=dark]{color-scheme:dark;--bb-surface:#24354b;--bb-border:#405
 html[data-bb-theme=dark] body.bb-app:not(.in-call):not(.call-only):not(.direct):not(.finished){background:#172337;color:#e5edf8}
 html[data-bb-theme=dark] .bb-panel,html[data-bb-theme=dark] body.bb-app header,html[data-bb-theme=dark] body.bb-app .sidebar,html[data-bb-theme=dark] body.bb-app .main,html[data-bb-theme=dark] body.bb-app section,html[data-bb-theme=dark] body.bb-app .app[href]{background:#24354b;color:#e5edf8;border-color:#40536d}
 html[data-bb-theme=dark] body.bb-app input,html[data-bb-theme=dark] body.bb-app textarea,html[data-bb-theme=dark] body.bb-app select{background:#172337;color:#e5edf8;border-color:#40536d}
+
+/* Layout-safe shared controls, no overlays over message composers or proxy content. */
+.bb-tools{position:static;flex:none;align-items:center;gap:5px;padding:0;background:transparent;border:0;box-shadow:none}
+.bb-tools button{white-space:nowrap;padding:8px 10px}
+.bb-profile-tools{display:flex;flex-direction:column;align-items:stretch;margin-top:8px}
+body.bb-app header{gap:10px}
+body.bb-app header .back{margin-left:auto}
+body.bb-app .dot.busy{background:#e59a21}
+body.bb-app .bb-tools button:hover,body.bb-app .bb-panel button:hover{filter:brightness(.94)}
+body.bb-app .msg{background:#edf2f8;color:#203047}body.bb-app .msg.mine{background:var(--bb-blue);color:white}
+html[data-bb-theme=dark] body.bb-app aside,html[data-bb-theme=dark] body.bb-app .composer-wrap,html[data-bb-theme=dark] body.bb-app .conversation,html[data-bb-theme=dark] body.bb-app .composer{background:#24354b;color:#e5edf8;border-color:#40536d}
+html[data-bb-theme=dark] body.bb-app .msg:not(.mine),html[data-bb-theme=dark] body.bb-app .bubble:not(.mine){background:#31455e;color:#e5edf8}
+html[data-bb-theme=dark] body.bb-app .muted,html[data-bb-theme=dark] body.bb-app .intro,html[data-bb-theme=dark] body.bb-app .app p,html[data-bb-theme=dark] body.bb-app .contact-info small,html[data-bb-theme=dark] body.bb-app .empty,html[data-bb-theme=dark] body.bb-app .empty strong,html[data-bb-theme=dark] body.bb-app .msg:not(.mine) small,html[data-bb-theme=dark] body.bb-app .sender{color:#c1cde0}
+html[data-bb-theme=dark] body.bb-app .contact.selected,html[data-bb-theme=dark] body.bb-app .contact:hover,html[data-bb-theme=dark] body.bb-app #contacts div:hover,html[data-bb-theme=dark] body.bb-app #group-calls div:hover{background:#344b69}
+html[data-bb-theme=dark] body.bb-app .suggestion,html[data-bb-theme=dark] body.bb-app .new-chat,html[data-bb-theme=dark] body.bb-app .bubble pre,html[data-bb-theme=dark] body.bb-app .bubble code,html[data-bb-theme=dark] body.bb-app .md-table th{background:#31455e;color:#e5edf8}
+@media(max-width:750px){body.bb-app header{height:auto;min-height:66px;flex-wrap:wrap;padding-block:10px}body.bb-app .bb-tools{width:100%;justify-content:flex-end}body.bb-app .bb-tools button{font-size:11px;padding:6px 8px}}
