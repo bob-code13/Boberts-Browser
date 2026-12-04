@@ -21,9 +21,10 @@ async function registerSW() {
 		function cleanup() {
 			clearTimeout(timeout);
 			worker.removeEventListener("statechange", check);
+			workers.removeEventListener("controllerchange", check);
 		}
 		function check() {
-			if (worker.state === "activated") {
+			if (worker.state === "activated" && workers.controller === worker) {
 				cleanup();
 				resolve();
 			} else if (worker.state === "redundant") {
@@ -32,6 +33,7 @@ async function registerSW() {
 			}
 		}
 		worker.addEventListener("statechange", check);
+		workers.addEventListener("controllerchange", check);
 		check();
 	});
 	return worker;

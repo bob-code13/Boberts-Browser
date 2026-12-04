@@ -119,10 +119,31 @@ let activeTabId = null;
 let nextTabId = 1;
 let readyPromise = null;
 
+function loadProxyScript(path, isLoaded) {
+  if (isLoaded()) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = path;
+    function fail() {
+      script.remove();
+      reject(new Error("Unable to load browser component " + path + ". Reload Bobert's Browser and sign in again if prompted."));
+    }
+    script.onerror = fail;
+    script.onload = () => {
+      if (isLoaded()) resolve();
+      else fail();
+    };
+    document.head.appendChild(script);
+  });
+}
+
 function ensureReady() {
   if (!readyPromise) {
     readyPromise = (async () => {
       const serviceworker = await registerSW();
+      await loadProxyScript("/scramjet/scramjet.js?v=2.1.0", () => Boolean(globalThis.$scramjet?.ScramjetClient));
+      await loadProxyScript("/controller/controller.api.js?v=0.1.0", () => Boolean(globalThis.$scramjetController?.Controller));
+      await loadProxyScript("/libcurl/index.js?v=2.0.6", () => Boolean(globalThis.LibcurlTransport?.LibcurlClient));
       const wispUrl = new URL("/wisp/", location.href);
       wispUrl.protocol = location.protocol === "https:" ? "wss:" : "ws:";
       const transport = new LibcurlTransport.LibcurlClient({ wisp: wispUrl.href });
