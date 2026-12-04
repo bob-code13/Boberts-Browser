@@ -1,25 +1,38 @@
 "use strict";
-const stockSW = "./sw.js";
 
-/**
- * List of hostnames that are allowed to run serviceworkers on http://
- */
-const swAllowedHostnames = ["localhost", "127.0.0.1"];
-
-/**
- * Global util
- * Used in 404.html and index.html
- */
 async function registerSW() {
-	if (!navigator.serviceWorker) {
-		if (
-			location.protocol !== "https:" &&
-			!swAllowedHostnames.includes(location.hostname)
-		)
-			throw new Error("Service workers cannot be registered without https.");
-
-		throw new Error("Your browser doesn't support service workers.");
+	const workers = navigator.serviceWorker;
+	if (!workers) {
+		throw new Error("Browsing requires service worker support and a secure context (HTTPS or localhost).");
 	}
 
-	await navigator.serviceWorker.register(stockSW);
+	// Use the same root scope as 1.x, but wait for this worker to replace it.
+	const scriptURL = new URL("/sw.js?v=2.1.0", location.href).href;
+	const registration = await workers.register(scriptURL, { updateViaCache: "none" });
+	const worker = [registration.installing, registration.waiting, registration.active]
+		.find((candidate) => candidate?.scriptURL === scriptURL);
+	if (!worker) throw new Error("Scramjet service worker was not installed.");
+
+	await new Promise((resolve, reject) => {
+		const timeout = setTimeout(() => {
+			cleanup();
+			reject(new Error("Scramjet service worker activation timed out."));
+		}, 15000);
+		function cleanup() {
+			clearTimeout(timeout);
+			worker.removeEventListener("statechange", check);
+		}
+		function check() {
+			if (worker.state === "activated") {
+				cleanup();
+				resolve();
+			} else if (worker.state === "redundant") {
+				cleanup();
+				reject(new Error("Scramjet service worker activation failed."));
+			}
+		}
+		worker.addEventListener("statechange", check);
+		check();
+	});
+	return worker;
 }

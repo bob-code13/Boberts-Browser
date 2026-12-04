@@ -15,4 +15,4 @@ Sessions are signed HttpOnly Secure cookies that expire after 12 hours; sign out
 
 **Security:** If you previously shared a password in chat, do not reuse it. Choose a new password directly in Azure.
 
-After deployment, verify unauthenticated `/`, `/scram/`, `/baremux/` and WebSocket `/wisp/` are blocked, then sign in and test browsing.
+After deployment, verify unauthenticated `/`, `/scram/`, `/controller/` and WebSocket `/wisp/` are blocked, then sign in and test browsing.

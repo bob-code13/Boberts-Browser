@@ -100,38 +100,20 @@ function renderNavigationControls() {
 }
 function navigateHistory(tab, offset) {
   if (!tab.frame) return;
-  try {
-    const frameWindow = tab.frame.frame.contentWindow;
-    if (!frameWindow) return;
-    // Use the iframe's actual session history so in-page links, redirects and
-    // pushState entries participate, rather than replaying address-bar URLs.
-    frameWindow.history.go(offset);
-  } catch (err) {
-    console.warn("Unable to navigate embedded page history", err);
-  }
+  if (offset < 0) tab.frame.back();
+  else tab.frame.forward();
 }
 
-
-let scramjet;
-let connection;
-let startupError = null;
-let controllerReady;
-try {
-const { ScramjetController } = $scramjetLoadController();
-scramjet = new ScramjetController({
-  files: {
-    wasm: "/scram/scramjet.wasm.wasm",
-    all: "/scram/scramjet.all.js",
-    sync: "/scram/scramjet.sync.js",
-  },
-});
-controllerReady = Promise.resolve(scramjet.init());
-
-connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-} catch (err) {
-  startupError = err;
-  console.error("Proxy startup failed", err);
+function removeFrame(tab) {
+  if (!tab.frame) return;
+  const { controller, element } = tab.frame;
+  // The controller routes requests through its frame registry and has no disposal API.
+  const index = controller.frames.indexOf(tab.frame);
+  if (index !== -1) controller.frames.splice(index, 1);
+  tab.frame = null;
+  element.remove();
 }
+
 const tabs = [];
 let activeTabId = null;
 let nextTabId = 1;
@@ -140,24 +122,13 @@ let readyPromise = null;
 function ensureReady() {
   if (!readyPromise) {
     readyPromise = (async () => {
-      if(startupError)throw startupError;
-      await controllerReady;
-      const wispUrl = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
-      await connection.setTransport("/libcurl/index.mjs", [{ websocket: wispUrl }]);
-      await registerSW();
-      await navigator.serviceWorker.ready;
-      // Probe a real, read-only request through BareMux before exposing frames.
-      const client = new BareMux.BareClient();
-      for(let attempt=0;attempt<5;attempt++){
-        try{
-          const result=await client.fetch(new URL("https://duckduckgo.com/robots.txt"),{signal:AbortSignal.timeout(8000)});
-          await result.body?.cancel();
-          return;
-        }catch(err){
-          if(attempt===4 || !/wasm not loaded|load_wasm|not ready/i.test(String(err)))throw err;
-          await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
-        }
-      }
+      const serviceworker = await registerSW();
+      const wispUrl = new URL("/wisp/", location.href);
+      wispUrl.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+      const transport = new LibcurlTransport.LibcurlClient({ wisp: wispUrl.href });
+      const controller = new $scramjetController.Controller({ serviceworker, transport });
+      await controller.wait();
+      return controller;
     })().catch((err) => {
       readyPromise = null;
       throw err;
@@ -177,7 +148,6 @@ window.addEventListener("resize", () => {
   document.documentElement.style.setProperty("--browser-toolbar-height", browserChrome.getBoundingClientRect().height + "px");
 });
 function renderTabs() {
-  const hasTabs = tabs.length > 0;
   document.body.classList.add("tabs-open");
   browserChrome.hidden = false;
   tabFrames.hidden = false;
@@ -202,7 +172,7 @@ function renderTabs() {
     close.addEventListener("click", () => closeTab(tab.id));
     wrapper.append(select, close);
     tabStrip.append(wrapper);
-    if (tab.frame) tab.frame.frame.hidden = tab.id !== activeTabId;
+    if (tab.frame) tab.frame.element.hidden = tab.id !== activeTabId;
     if (tab.home) tab.home.hidden = tab.id !== activeTabId || Boolean(tab.frame);
   }
   const active = tabs.find((tab) => tab.id === activeTabId);
@@ -239,7 +209,7 @@ function closeTab(id) {
   if (index < 0) return;
   const tab = tabs[index];
   tab.navigationId++;
-  if (tab.frame) tab.frame.frame.remove();
+  removeFrame(tab);
   if (tab.home) tab.home.remove();
   tabs.splice(index, 1);
   if (activeTabId === id) {
@@ -272,20 +242,19 @@ async function navigateTab(tab, input, addHistory = true) {
   }
   renderTabs();
   try {
-    await ensureReady();
+    const controller = await ensureReady();
     // A closed tab must not resurrect itself after async initialization.
     if (!tabs.includes(tab) || navigationId !== tab.navigationId) return;
     if (!tab.frame) {
-      tab.frame = scramjet.createFrame();
-      tab.frame.frame.classList.add("browser-page");
-      tabFrames.appendChild(tab.frame.frame);
+      tab.frame = controller.createFrame(undefined, { plugins: browserFramePlugins() });
+      tab.frame.element.classList.add("browser-page");
+      tabFrames.appendChild(tab.frame.element);
     }
-    tab.frame.frame.hidden = tab.id !== activeTabId;
+    tab.frame.element.hidden = tab.id !== activeTabId;
     if (tab.home) tab.home.hidden = true;
     tab.frame.go(url);
     renderNavigationControls();
   } catch (err) {
-    if (/indexeddb|large indexeddb value/i.test(String(err))) { readyPromise=null; alert("Browser storage could not be read. Open Settings → Browser storage for recovery instructions."); } 
     error.textContent = "Unable to open website.";
     errorCode.textContent = String(err);
     console.error("Bobert's Browser navigation failed", err);
@@ -340,7 +309,7 @@ homeButton.addEventListener("click", () => {
   const tab = tabs.find((item) => item.id === activeTabId);
   if (!tab) return;
   tab.navigationId++;
-  if (tab.frame) { tab.frame.frame.remove(); tab.frame = null; }
+  removeFrame(tab);
   tab.url = "";
   tab.title = "New Tab";
   tab.history = [];
@@ -362,7 +331,3 @@ document.addEventListener("keydown", (event) => {
 });
 // Open directly into the browser shell so tabs and address bar are always visible.
 createTab();
-if (startupError) {
-  error.textContent = "This device could not start the browser proxy. Try updating your browser or clearing this site\u0027s cached data.";
-  errorCode.textContent = String(startupError);
-}

@@ -1,15 +1,19 @@
 import { createServer } from "node:http";
 import { installAuth, authenticated } from "./accounts.js";
 import { installBobertGPT } from "./bobertgpt.js";
-import { fileURLToPath } from "url";
+import { createRequire } from "node:module";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
 import { server as wisp, logging } from "@mercuryworkshop/wisp-js/server";
 import Fastify from "fastify";
 import fastifyStatic from "@fastify/static";
 
 import { scramjetPath } from "@mercuryworkshop/scramjet/path";
-import { libcurlPath } from "@mercuryworkshop/libcurl-transport";
-import { baremuxPath } from "@mercuryworkshop/bare-mux/node";
+import { controllerPath } from "@mercuryworkshop/scramjet-controller/path";
+
+const require = createRequire(import.meta.url);
+const libcurlPath = dirname(require.resolve("@mercuryworkshop/libcurl-transport"));
 
 const publicPath = fileURLToPath(new URL("../public/", import.meta.url));
 
@@ -31,7 +35,7 @@ const fastify = Fastify({
 				handler(req, res);
 			})
 			.on("upgrade", (req, socket, head) => {
-				if (req.url.split("?")[0].endsWith("/wisp/") && authenticated(req)) wisp.routeRequest(req, socket, head);
+				if (req.url.split("?")[0] === "/wisp/" && authenticated(req)) wisp.routeRequest(req, socket, head);
 				else socket.end();
 			});
 	},
@@ -48,7 +52,7 @@ fastify.register(fastifyStatic, {
 
 fastify.register(fastifyStatic, {
 	root: scramjetPath,
-	prefix: "/scram/",
+	prefix: "/scramjet/",
 	decorateReply: false,
 });
 
@@ -59,8 +63,8 @@ fastify.register(fastifyStatic, {
 });
 
 fastify.register(fastifyStatic, {
-	root: baremuxPath,
-	prefix: "/baremux/",
+	root: controllerPath,
+	prefix: "/controller/",
 	decorateReply: false,
 });
 
