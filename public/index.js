@@ -256,7 +256,7 @@ function recordNavigation(input, url) {
 }
 async function navigateTab(tab, input, addHistory = true) {
   if (!input.trim()) return;
-  const url = typeof search === "function" ? search(input.trim(), searchEngine.value) : "https://duckduckgo.com/?q=" + encodeURIComponent(input.trim());
+  let url;try { url = search(input.trim(), searchEngine.value); } catch (err) { alert(err.message); return; }
   if (addHistory) recordNavigation(input, url);
   const navigationId = ++tab.navigationId;
   if (addHistory && tab.history[tab.historyIndex] !== url) {
@@ -285,6 +285,7 @@ async function navigateTab(tab, input, addHistory = true) {
     tab.frame.go(url);
     renderNavigationControls();
   } catch (err) {
+    if (/indexeddb|large indexeddb value/i.test(String(err))) { readyPromise=null; alert("Browser storage could not be read. Open Settings → Browser storage for recovery instructions."); } 
     error.textContent = "Unable to open website.";
     errorCode.textContent = String(err);
     console.error("Bobert's Browser navigation failed", err);
