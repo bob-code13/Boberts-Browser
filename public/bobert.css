@@ -1,10 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;
-
 /* bb-browser layout */
 @scope (body.bb-browser) {
-500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
-:root { color-scheme: dark; font-family: "DM Sans", system-ui, sans-serif; }
+:scope { font-family: "DM Sans", system-ui, sans-serif; }
 * { box-sizing: border-box; } :scope { margin: 0; min-height: 100vh; background: #090b16; color: #f6f7ff; display: flex; flex-direction: column; overflow-x: hidden; }
 .homepage { position: relative; display: grid; flex: 1; place-items: center; padding: 90px 24px 60px; isolation: isolate; overflow: hidden; }
 .ambient { position: absolute; z-index: -1; pointer-events: none; filter: blur(90px); border-radius: 50%; opacity: .32; }
@@ -99,7 +96,7 @@
 @media (max-width: 600px) { .hero, .tab-home-inner { width: 100%; } .brand-label { font-size: 9px; } .tagline { margin: 20px 0; } .tab-home { padding: 48px 20px; } }
 
 /* Chrome-inspired clean white start page with an original colorful text wordmark. */
-:root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; } :scope { background: #fff; color: #202124; }
+ :scope { background: #fff; color: #202124; }
 .homepage { background: #fff; padding: 48px 24px 70px; align-items: start; }
 .hero { width: min(100%, 746px); text-align: center; margin-top: clamp(45px, 13vh, 145px); }
 .wordmark { margin: 0 0 42px; font-family: "Arial", "Helvetica Neue", sans-serif; font-size: clamp(2.6rem, 7vw, 5.3rem); font-weight: 600; letter-spacing: -.055em; line-height: 1.15; }
@@ -126,7 +123,7 @@
 @media (max-width: 600px) { .hero { margin-top: 70px; } .wordmark { font-size: clamp(2.15rem, 8vw, 3.5rem); margin-bottom: 30px; } .tab-home-inner { margin-top: 65px; } .tab-home .wordmark { margin-bottom: 30px; } .tab-home { padding: 35px 18px; } .search-box { gap: 8px; } }
 
 /* Final Chrome-like shell and multicolor lettering overrides. */
-:root { color-scheme: light; } :scope { background: #fff; }
+ :scope { background: #fff; }
 .browser-chrome { background: #dee5f5; border-bottom: 1px solid #c9d3e6; }
 .browser-tab { background: #cbd6ec; color: #354052; }
 .browser-tab[aria-selected="true"] { background: #fff; color: #202124; border-color: #c6d0e4; }
@@ -535,3 +532,6 @@ body.bb-messages .bb-message-actions{opacity:.65}
 body.bb-messages .msg:focus-within .bb-message-actions,body.bb-messages .msg:hover .bb-message-actions{opacity:1}
 html[data-bb-theme=dark] body.bb-app :is(.fine,#status,.files,.hint,.metric-note){color:var(--bb-sub)}
 html[data-bb-theme=dark] body.bb-app :is(input,textarea)::placeholder{color:#b9cbe0}
+
+/* Keep shared surfaces readable and navigation predictable. */
+body.bb-settings{margin:0}body.bb-settings header .button{margin-left:auto}body.bb-settings .setting-row p{margin:4px 0}body.bb-settings .setting-row select{min-width:140px}body.bb-settings .settings-list{display:grid;gap:10px}body.bb-settings .settings-list a{color:var(--bb-soft-text)}body.bb-settings .shortcut{display:flex;justify-content:space-between;gap:12px;margin:12px 0}body.bb-settings kbd{background:var(--bb-panel);border:1px solid var(--bb-border);border-radius:6px;padding:4px 8px}body.bb-apps .app{min-height:160px}body.bb-apps .grid{gap:20px}body.bb-apps .app:hover{border-color:var(--bb-action)}body.bb-admin .message,body.bb-login .error{color:#b3261e}html[data-bb-theme=dark] body.bb-admin .message,html[data-bb-theme=dark] body.bb-login .error{color:#fca5a5}html[data-bb-theme=dark] body.bb-app .mine small{color:#fff}html[data-bb-theme=dark] body.bb-app .bb-message-actions button{color:#f1f5f9}#gpt-announcement::backdrop{background:#17243b66}
