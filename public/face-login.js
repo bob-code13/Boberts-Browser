@@ -13,17 +13,24 @@ async function getHuman(){
  if(!humanReady)humanReady=(async()=>{
   const {default:Human}=await import("/human/human.esm.js");
   const human=new Human({backend:"webgl",modelBasePath:"/human/models/",cacheModels:false,cacheSensitivity:0,debug:false,face:{enabled:true,detector:{maxDetected:2,rotation:true,skipFrames:0,skipTime:0},mesh:{enabled:true},iris:{enabled:false},description:{enabled:true,modelPath:"faceres.json",skipFrames:0,skipTime:0},emotion:{enabled:false},antispoof:{enabled:true,skipFrames:0,skipTime:0},liveness:{enabled:true,skipFrames:0,skipTime:0}},body:{enabled:false},hand:{enabled:false},object:{enabled:false},gesture:{enabled:false},segmentation:{enabled:false}});
-  await human.load();return human;
+  await human.load();
+  // Compile GPU kernels before the user starts a scan; never activate the camera here.
+  try{await human.warmup({warmup:"face"});}catch(error){console.warn("Face warmup unavailable",error);}
+  return human;
  })().catch(error=>{humanReady=null;throw error;});
  return humanReady;
 }
 async function scan(signal){
- setStatus("Loading face recognition…");
- const human=await getHuman();if(signal.aborted)throw Error("Scan cancelled");
+ // Start camera and model preparation concurrently, even on a cold load.
+ const ready=getHuman().then(human=>({human}),error=>({error}));
  setStatus("Waiting for camera permission…");
  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}});
  if(signal.aborted){stop();throw Error("Scan cancelled");}
  preview.srcObject=stream;preview.hidden=false;await preview.play();
+ setStatus("Preparing face recognition…");
+ const prepared=await ready;if(signal.aborted)throw Error("Scan cancelled");
+ if(prepared.error)throw prepared.error;
+ const human=prepared.human;
  const until=Date.now()+45000;let samples=[],lastHint="",hintCount=0;
  function hint(message){
   if(message===lastHint)hintCount++;else{lastHint=message;hintCount=1;}
@@ -46,12 +53,12 @@ async function scan(signal){
    setStatus("Hold still · "+samples.length+"/3");
    if(samples.length===3){setStatus("Face captured. Verifying…");return samples[1];}
   }
-  await wait(300);
+  await wait(80);
  }
  throw Error(signal.aborted?"Scan cancelled":"Scan timed out. Check lighting and camera position, or use your password.");
 }
 if(panel&&start&&preview){
- request("status").then(data=>{if(!enroll)panel.hidden=!data.enrolled;else {byId("face-remove").hidden=!data.enrolled;status.textContent=data.enrolled?"Face sign-in enabled on this device.":"Not enabled on this device.";}}).catch(()=>{if(enroll)status.textContent="Face sign-in unavailable.";});
+ request("status").then(data=>{if(!enroll){panel.hidden=!data.enrolled;if(data.enrolled&&navigator.mediaDevices?.getUserMedia){getHuman().catch(()=>{});}}else {byId("face-remove").hidden=!data.enrolled;status.textContent=data.enrolled?"Face sign-in enabled on this device.":"Not enabled on this device.";}}).catch(()=>{if(enroll)status.textContent="Face sign-in unavailable.";});
  cancel.onclick=()=>{controller?.abort();stop();};
  start.onclick=async()=>{
   if(running)return;
