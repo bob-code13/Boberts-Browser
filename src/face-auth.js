@@ -4,12 +4,12 @@ const lifetime = 30 * 24 * 60 * 60 * 1000;
 const cookieName = "bb_face_device";
 const cookie = (token, age) => cookieName + "=" + token + "; HttpOnly; Secure; SameSite=Strict; Path=/api/face; Max-Age=" + age;
 export function validDescriptor(value) {
-  return Array.isArray(value) && value.length === 128 && value.every(x => typeof x === "number" && Number.isFinite(x) && Math.abs(x) <= 100) && value.some(x => x !== 0);
+  return Array.isArray(value) && value.length === 1024 && value.every(x => typeof x === "number" && Number.isFinite(x) && Math.abs(x) <= 100) && value.some(x => x !== 0);
 }
 export function faceSimilarity(a,b) {
   if (!validDescriptor(a) || !validDescriptor(b)) return 0;
-  const squared = a.reduce((s,x,i) => s + ((x-b[i])*25)**2, 0);
-  return Math.max(0, Math.min(1, (1-Math.sqrt(squared)/100-0.2)/0.6));
+  const squared = a.reduce((s,x,i) => s + (x-b[i])**2, 0) * 25;
+  return Math.round(100 * Math.max(0, Math.min(1, (1-Math.sqrt(squared)/100-0.2)/0.6)))/100;
 }
 export function installFaceAuth(app, ctx) {
   const key = createHmac("sha256", ctx.secret).update("bobert-face-template-v1").digest();
@@ -45,7 +45,7 @@ export function installFaceAuth(app, ctx) {
     const record=find(req);
     return {enrolled:!!record&&(!ctx.currentUser(req)||record.id===ctx.currentUser(req).id)};
   });
-  app.post("/api/face/enroll",{bodyLimit:8192},async(req,reply)=>{
+  app.post("/api/face/enroll",{bodyLimit:65536},async(req,reply)=>{
     const user=ctx.currentUser(req),q=req.body||{};
     if(!validRequest(req)||!user)return fail(reply,403,"Authentication required");
     if(limited("enroll:"+user.id))return fail(reply,429,"Try again in 15 minutes");
@@ -57,7 +57,7 @@ export function installFaceAuth(app, ctx) {
     ctx.save();attempts.delete("enroll:"+user.id);
     reply.header("Set-Cookie",cookie(token,lifetime/1000));return {ok:true};
   });
-  app.post("/api/face/login",{bodyLimit:8192},async(req,reply)=>{
+  app.post("/api/face/login",{bodyLimit:65536},async(req,reply)=>{
     if(!validRequest(req)||!ctx.configured)return fail(reply,403,"Face sign-in unavailable");
     const record=find(req);
     if(!record||!ctx.exists(record.id))return fail(reply,401,"Use your password to set up face sign-in on this device");
