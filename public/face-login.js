@@ -26,12 +26,12 @@ async function scan(signal){
  setStatus("Waiting for camera permission…");
  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}});
  if(signal.aborted){stop();throw Error("Scan cancelled");}
- preview.srcObject=stream;preview.hidden=false;await preview.play();
+ preview.srcObject=stream;preview.hidden=!enroll;await preview.play();
  setStatus("Preparing face recognition…");
  const prepared=await ready;if(signal.aborted)throw Error("Scan cancelled");
  if(prepared.error)throw prepared.error;
  const human=prepared.human;
- const until=Date.now()+45000;let samples=[],lastHint="",hintCount=0;
+ const until=Date.now()+(enroll?45000:12000);let samples=[],lastHint="",hintCount=0;
  function hint(message){
   if(message===lastHint)hintCount++;else{lastHint=message;hintCount=1;}
   if(hintCount>=2||!status.textContent.includes("Hold still"))setStatus(message);
@@ -58,7 +58,14 @@ async function scan(signal){
  throw Error(signal.aborted?"Scan cancelled":"Scan timed out. Check lighting and camera position, or use your password.");
 }
 if(panel&&start&&preview){
- request("status").then(data=>{if(!enroll){panel.hidden=!data.enrolled;if(data.enrolled&&navigator.mediaDevices?.getUserMedia){getHuman().catch(()=>{});}}else {byId("face-remove").hidden=!data.enrolled;status.textContent=data.enrolled?"Face sign-in enabled on this device.":"Not enabled on this device.";}}).catch(()=>{if(enroll)status.textContent="Face sign-in unavailable.";});
+ let passwordInteraction=false;
+ if(!enroll){
+  const usePassword=()=>{passwordInteraction=true;if(running){controller?.abort();stop();}};
+  for(const id of ["email","password"]){byId(id)?.addEventListener("input",usePassword);byId(id)?.addEventListener("focus",usePassword);}
+  byId("password")?.form?.addEventListener("submit",usePassword);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&running){controller?.abort();stop();}});
+ }
+ request("status").then(data=>{if(!enroll){panel.hidden=!data.enrolled;if(data.enrolled&&navigator.mediaDevices?.getUserMedia&&!passwordInteraction&&!document.hidden){start.click();}}else {byId("face-remove").hidden=!data.enrolled;status.textContent=data.enrolled?"Face sign-in enabled on this device.":"Not enabled on this device.";}}).catch(()=>{if(enroll)status.textContent="Face sign-in unavailable.";});
  cancel.onclick=()=>{controller?.abort();stop();};
  start.onclick=async()=>{
   if(running)return;
@@ -66,13 +73,15 @@ if(panel&&start&&preview){
   if(enroll&&(!password||!byId("face-consent").checked)){status.textContent="Enter your current password and confirm consent first.";return;}
   if(!navigator.mediaDevices?.getUserMedia){status.textContent="Camera unavailable. Use a supported browser or password sign-in.";return;}
   running=true;start.disabled=true;cancel.hidden=false;controller=new AbortController();
+  if(!enroll){start.hidden=true;cancel.textContent="Use password instead";}
+  const timeout=!enroll?setTimeout(()=>{controller.abort();stop();setStatus("Face sign-in timed out. Use your password.");},20000):null;
   try{
    const embedding=await scan(controller.signal);stop();
    if(controller.signal.aborted)throw Error("Scan cancelled");
    if(enroll){await request("enroll",{password,consent:true,embedding});byId("face-password").value="";byId("face-remove").hidden=false;status.textContent="Face sign-in enabled on this device for 30 days.";}
    else{await request("login",{embedding});location.replace("/");}
-  }catch(e){status.textContent=e.message||"Face scan failed. Use your password.";}
-  finally{stop();running=false;start.disabled=false;if(enroll&&controller.signal.aborted)byId("face-password").value="";}
+  }catch(e){status.textContent=controller.signal.aborted&&!enroll?"Use your password or retry face sign-in.":e.message||"Face scan failed. Use your password.";}
+  finally{clearTimeout(timeout);stop();running=false;start.disabled=false;start.hidden=false;if(!enroll)start.textContent="Retry face sign-in";if(enroll&&controller.signal.aborted)byId("face-password").value="";}
  };
  if(enroll)byId("face-remove").onclick=async()=>{if(running)return;try{await request("remove",{});byId("face-remove").hidden=true;status.textContent="Face sign-in removed.";}catch(e){status.textContent=e.message;}};
  window.addEventListener("pagehide",()=>{controller?.abort();stop();});
