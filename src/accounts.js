@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual, randomBytes, scryptSync } from "node:crypto";
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { installFaceAuth } from "./face-auth.js";
 
 const ADMIN_EMAIL = "rilanjia0001@mymail.lausd.net";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -63,11 +64,11 @@ export function authenticated(req) { return !!currentUser(req); }
 function initials(name) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() || "").join("");
 }
-function cookieFor(id) {
+function cookieFor(id, method = "password") {
   const expires = Date.now() + sessionLifetime;
   const nonce = randomBytes(16).toString("hex");
   const value = expires + "." + id + "." + nonce;
-  activeSessions.set(nonce, { id, expires, lastSeen: Date.now() });
+  activeSessions.set(nonce, { id, expires, lastSeen: Date.now(), method });
   return cookieName + "=" + value + "." + signed(value) + "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=14400";
 }
 function sessionNonce(req) {
@@ -97,7 +98,7 @@ function validOrigin(req) {
   try { return new URL(req.headers.origin).host === req.headers.host; } catch { return false; }
 }
 function loginPage(message = "") {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bobert's Browser — Web Browsing &amp; AI Assistant</title><meta name="description" content="Explore Bobert's Browser, a web-based browser featuring tabbed browsing, bookmarks, and BobertGPT AI assistance. Sign in to access your account."><link rel="canonical" href="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/login"><meta property="og:type" content="website"><meta property="og:site_name" content="Bobert's Browser"><meta property="og:title" content="Bobert's Browser — Web Browsing &amp; AI Assistant"><meta property="og:description" content="Explore Bobert's Browser, a web-based browser featuring tabbed browsing, bookmarks, and BobertGPT AI assistance. Sign in to access your account."><meta property="og:url" content="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/login"><meta property="og:image" content="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/boberts-logo.png"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Bobert's Browser — Web Browsing &amp; AI Assistant"><meta name="twitter:description" content="Explore Bobert's Browser, a web-based browser featuring tabbed browsing, bookmarks, and BobertGPT AI assistance. Sign in to access your account."><meta name="twitter:image" content="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/boberts-logo.png"><link rel="icon" type="image/png" href="/boberts-logo.png?v=2"><link rel="stylesheet" href="/bobert.css?v=1"><script src="/design-system.js?v=4" defer></script></head><body class="bb-login"><main><img class="logo" src="/boberts-logo.png" alt="BB logo"><h1>Bobert's Browser</h1><p class="sub">Sign in to continue</p>${message ? '<p class="error" role="alert">' + escapeHtml(message) + '</p>' : ''}<form method="post" action="/login"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit">Sign in</button></form></main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bobert's Browser — Web Browsing &amp; AI Assistant</title><meta name="description" content="Explore Bobert's Browser, a web-based browser featuring tabbed browsing, bookmarks, and BobertGPT AI assistance. Sign in to access your account."><link rel="canonical" href="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/login"><meta property="og:type" content="website"><meta property="og:site_name" content="Bobert's Browser"><meta property="og:title" content="Bobert's Browser — Web Browsing &amp; AI Assistant"><meta property="og:description" content="Explore Bobert's Browser, a web-based browser featuring tabbed browsing, bookmarks, and BobertGPT AI assistance. Sign in to access your account."><meta property="og:url" content="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/login"><meta property="og:image" content="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/boberts-logo.png"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Bobert's Browser — Web Browsing &amp; AI Assistant"><meta name="twitter:description" content="Explore Bobert's Browser, a web-based browser featuring tabbed browsing, bookmarks, and BobertGPT AI assistance. Sign in to access your account."><meta name="twitter:image" content="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/boberts-logo.png"><link rel="icon" type="image/png" href="/boberts-logo.png?v=2"><link rel="stylesheet" href="/bobert.css?v=1"><script src="/design-system.js?v=4" defer></script></head><body class="bb-login"><main><img class="logo" src="/boberts-logo.png" alt="BB logo"><h1>Bobert's Browser</h1><p class="sub">Sign in to continue</p>${message ? '<p class="error" role="alert">' + escapeHtml(message) + '</p>' : ''}<form method="post" action="/login"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit">Sign in</button></form><div id="face-login-panel" hidden><p class="sub">Or use your enrolled webcam on this device.</p><button type="button" id="face-start">Sign in with face</button><video id="face-preview" autoplay playsinline muted hidden></video><p id="face-status" role="status"></p><button id="face-cancel" type="button" hidden>Cancel scan</button></div></main><script type="module" src="/face-login.js?v=1"></script></body></html>`;
 }
 function isOnline(id) {
   const last = db.usage[id]?.last || 0;
@@ -176,6 +177,8 @@ export function installAuth(fastify) {
     reply.header("Cache-Control", "no-store");
     const path = req.url.split("?")[0];
     if (path === "/login" || path === "/boberts-logo.png" || path === "/favicon.ico" || path === "/bobert.css" || path === "/design-system.js") return;
+    if ((req.method === "GET" || req.method === "HEAD") && (path === "/face-login.js" || path.startsWith("/human/") || path === "/api/face/status")) return;
+    if (req.method === "POST" && path === "/api/face/login") return;
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/robots.txt" || path === "/sitemap.xml")) return;
     if ((req.method === "GET" || req.method === "HEAD") && path === "/google547bdb0c7bb6872b.html") return;
     pruneSessions();
@@ -189,6 +192,19 @@ export function installAuth(fastify) {
       if (session) session.lastSeen = Date.now();
     }
     if (path.startsWith("/admin") && !user.admin) return reply.code(403).send("Administrator only");
+    if (path.startsWith("/admin") && activeSessions.get(sessionNonce(req))?.method === "face") return reply.code(403).send("Sign out and sign in with your password to access administration.");
+  });
+  installFaceAuth(fastify, {
+    secret: SESSION_SECRET, configured, db, cookies, currentUser, validOrigin, save: saveDb,
+    exists: id => id === "admin" || db.users.some(u => u.id === id),
+    verifyPassword: (id, password) => {
+      if (!configured || typeof password !== "string" || password.length > 256) return false;
+      if (id === "admin") return timingSafeEqual(Buffer.from(hashPassword(ADMIN_PASSWORD,"boberts-browser-admin-v1"),"hex"),Buffer.from(hashPassword(password,"boberts-browser-admin-v1"),"hex"));
+      const u=db.users.find(x=>x.id===id);
+      return !!u && timingSafeEqual(Buffer.from(u.hash,"hex"),Buffer.from(hashPassword(password,u.salt),"hex"));
+    },
+    canSignIn: id => {const people=activePeople();return people.has(id)||people.size<maxConcurrentPeople;},
+    sessionCookie: cookieFor,
   });
   fastify.get("/login", async (req, reply) => {
     if (authenticated(req)) return reply.redirect("/");
@@ -372,6 +388,7 @@ export function installAuth(fastify) {
     const salt = randomBytes(16).toString("hex");
     user.salt = salt;
     user.hash = hashPassword(password, salt);
+    db.faceDevices=(db.faceDevices||[]).filter(x=>x.id!==id);
     for (const [nonce, session] of activeSessions) {
       if (session.id === id) activeSessions.delete(nonce);
     }
@@ -382,6 +399,7 @@ export function installAuth(fastify) {
     if (!validOrigin(req)) return reply.code(403).send("Invalid origin");
     const id = String(req.body?.id || "");
     db.users = db.users.filter((u) => u.id !== id);
+    db.faceDevices=(db.faceDevices||[]).filter(x=>x.id!==id);
     delete db.usage[id];for(const g of groups()){g.members=g.members.filter(x=>x!==id);if(g.owner===id)g.owner=g.members[0];}for(const room of groupRooms.values()){delete room.joined[id];room.signals=room.signals.filter(s=>s.from!==id&&s.to!==id);}
     if(Array.isArray(db.messages))db.messages=db.messages.filter(m=>m.from!==id&&m.to!==id);
     for (const [nonce, session] of activeSessions) {
