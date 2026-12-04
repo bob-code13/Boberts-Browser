@@ -545,3 +545,6 @@ html.call-launch body.bb-calls:not(.in-call):not(.finished) #call-tabs,html.call
 #face-enroll-panel #face-password{display:block;width:min(100%,360px);box-sizing:border-box;padding:12px;margin:8px 0 12px;border:1px solid var(--bb-border);border-radius:10px;background:var(--bb-bg);color:var(--bb-text);font:inherit}
 #face-enroll-panel .face-consent{display:flex;align-items:flex-start;gap:10px;margin:12px 0;color:var(--bb-sub)}
 .face-actions{display:flex;gap:8px;flex-wrap:wrap}#face-status{color:var(--bb-sub);font-size:14px;min-height:1.3em}
+
+/* Compact settings: only actual preferences. */
+body.bb-settings main{max-width:680px;margin:28px auto;padding:0 20px}body.bb-settings h1{font-size:26px;margin:0 0 22px}body.bb-settings section{padding:20px;margin:12px 0}body.bb-settings #status:empty{display:none}body.bb-settings #status{font-size:13px;margin-bottom:0}#face-status{min-height:2.2em;line-height:1.5}#face-start:disabled{opacity:.65;cursor:wait}
