@@ -7,11 +7,13 @@ import {scryptSync} from "node:crypto";
 import Fastify from "fastify";
 import {faceSimilarity,validDescriptor} from "../src/face-auth.js";
 test("face descriptors are validated and compared",()=>{
- const a=Array.from({length:128},(_,i)=>i%2===0?0.08:-0.08);
+ const a=Array.from({length:1024},(_,i)=>i%2===0?1:-1);
  assert.equal(validDescriptor(a),true);assert.equal(faceSimilarity(a,a),1);
  assert.equal(faceSimilarity(a,a.map(x=>-x))<0.65,true);
- assert.equal(validDescriptor(Array(128).fill(0)),false);
+ assert.equal(validDescriptor(Array(1024).fill(0)),false);
  assert.equal(validDescriptor([Infinity]),false);
+ assert.equal(validDescriptor(Array(128).fill(1)),false);
+ assert.equal(faceSimilarity(a,a.map((x,i)=>x+(i%2===0?0.05:-0.05))),1);
 });
 test("device-bound face login requires password enrollment and supports revocation",async()=>{
  const dir=mkdtempSync(join(tmpdir(),"bobert-face-"));
@@ -26,7 +28,7 @@ test("device-bound face login requires password enrollment and supports revocati
   const req=(method,url,payload,cookie="")=>app.inject({method,url,payload,headers:{cookie}});
   const login=await req("POST","/login",{email:user.email,password:"test-password"});
   assert.equal(login.statusCode,302);const session=login.headers["set-cookie"].split(";")[0];
-  const embedding=Array.from({length:128},(_,i)=>i%2===0?0.08:-0.08);
+  const embedding=Array.from({length:1024},(_,i)=>i%2===0?1:-1);
   assert.equal((await req("POST","/api/face/enroll",{embedding,password:"test-password",consent:true})).statusCode,401);
   assert.equal((await req("POST","/api/face/enroll",{embedding,password:"wrong",consent:true},session)).statusCode,401);
   const enroll=await req("POST","/api/face/enroll",{embedding,password:"test-password",consent:true},session);
