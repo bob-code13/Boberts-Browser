@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { installAuth, authenticated } from "./accounts.js";
-import { familyDns, hostnameBlacklist, siteBlocked } from "./site-safety.js";
+import { familyDns, hostnameBlacklist } from "./site-safety.js";
 import { installBobertGPT } from "./bobertgpt.js";
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
@@ -45,11 +45,6 @@ const fastify = Fastify({
 
 installAuth(fastify);
 installBobertGPT(fastify);
-fastify.post("/api/site-check", {bodyLimit:8192}, async (req,reply) => {
-  if (typeof req.body?.url !== "string" || req.body.url.length > 4096) return reply.code(400).send({error:"Invalid URL"});
-  try { return {blocked:await siteBlocked(req.body.url)}; } catch { return reply.code(400).send({error:"Invalid URL"}); }
-});
-
 fastify.register(fastifyStatic, {
 	root: publicPath,
 	decorateReply: true,
@@ -109,4 +104,5 @@ fastify.listen({
 	port: port,
 	host: "0.0.0.0",
 });
+
 

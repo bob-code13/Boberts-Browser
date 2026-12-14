@@ -263,14 +263,28 @@ function recordNavigation(input, url) {
   const isSearch = !/^https?:\/\//i.test(raw) && !/^(localhost|[^\s]+\.[a-z]{2,})(\/|$)/i.test(raw);
   fetch("/api/activity", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:isSearch?"search":"visit",value:isSearch?raw:url})}).catch(()=>{});
 }
+function showBlockedNotice(message) {
+  const existing=document.getElementById("blocked-notice");
+  if(existing)existing.remove();
+  const dialog=document.createElement("dialog");dialog.id="blocked-notice";dialog.className="blocked-notice";
+  const title=document.createElement("h2");title.textContent="Access restricted";
+  const notice=document.createElement("p");notice.textContent=message;
+  const close=document.createElement("button");close.type="button";close.textContent="Go back";close.onclick=()=>dialog.close();
+  dialog.append(title,notice,close);document.body.append(dialog);dialog.onclose=()=>dialog.remove();
+  if(dialog.showModal)dialog.showModal();else{dialog.remove();alert(message);}
+}
 async function navigateTab(tab, input, addHistory = true) {
   if (!input.trim()) return;
   let url;try { url = search(input.trim(), searchEngine.value); } catch (err) { alert(err.message); return; }
   const navigationId = ++tab.navigationId;
   try {
-    const response = await fetch("/api/site-check", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+    const response = await fetch("/api/site-check", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url,input:input.trim()})});
     if (!tabs.includes(tab) || navigationId !== tab.navigationId) return;
-    if(response.ok && (await response.json()).blocked){alert("No Beykert!");return;}
+    if(response.ok){
+      const decision=await response.json();
+      if (!tabs.includes(tab) || navigationId !== tab.navigationId) return;
+      if(decision.blocked){showBlockedNotice(decision.message||"No Beykert!");return;}
+    }
   } catch { /* Wisp destination filtering still applies. */ }
   if (!tabs.includes(tab) || navigationId !== tab.navigationId) return;
   if (addHistory) recordNavigation(input, url);
@@ -376,4 +390,5 @@ document.addEventListener("keydown", (event) => {
 });
 // Open directly into the browser shell so tabs and address bar are always visible.
 createTab();
+
 
