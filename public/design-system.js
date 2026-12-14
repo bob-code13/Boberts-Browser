@@ -16,6 +16,49 @@ if(!document.body.classList.contains("bb-login")&&location.pathname!=="/login"&&
  checkSession();setInterval(checkSession,5000);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkSession();});
 }
+// Reports are explicitly submitted by the user. Never collect raw errors, URLs or chat contents.
+if(!document.body.classList.contains("bb-login")){
+ const contextByPage={"/":"Browser","/index.html":"Browser","/messages.html":"Messages","/community.html":"Community Bulletin Board","/bobertgpt.html":"BobertGPT","/calls.html":"Calls","/groups.html":"Group calls","/settings.html":"Settings","/apps.html":"Apps","/admin":"Admin Dashboard"};
+ const pageContext=contextByPage[location.pathname]||"Other";
+ let reportDialog;
+ function openReport(type="feedback",context=pageContext){
+  if(reportDialog?.open)return;
+  reportDialog?.remove();
+  const d=document.createElement("dialog");reportDialog=d;d.className="bb-report-dialog";d.setAttribute("aria-labelledby","bb-report-title");
+  const h=document.createElement("h2");h.id="bb-report-title";h.textContent=type==="error"?"Report Error":"User Feedback";
+  const info=document.createElement("p");info.textContent=context+" · Sent privately to the administrator with your account name and submission time.";
+  const form=document.createElement("form");
+  const label=document.createElement("label");label.htmlFor="bb-report-description";label.textContent=type==="error"?"What happened? (optional)":"Your feedback";
+  const area=document.createElement("textarea");area.id="bb-report-description";area.maxLength=2000;area.rows=5;area.required=type==="feedback";area.placeholder="Describe the issue or suggestion. Do not include passwords or private information.";
+  const status=document.createElement("p");status.className="bb-report-status";status.setAttribute("role","status");
+  const actions=document.createElement("div");actions.className="bb-report-actions";
+  const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.onclick=()=>d.close();
+  const send=document.createElement("button");send.type="submit";send.className="bb-report-send";send.textContent="Send report";
+  actions.append(cancel,send);form.append(label,area,status,actions);d.append(h,info,form);document.body.append(d);
+  d.addEventListener("close",()=>d.remove(),{once:true});
+  form.onsubmit=async e=>{
+   e.preventDefault();if(send.disabled)return;
+   if(type==="feedback"&&!area.value.trim()){status.textContent="Please enter your feedback.";return;}
+   send.disabled=true;status.textContent="Sending…";
+   try{const res=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type,context,text:area.value})});
+    const result=await res.json().catch(()=>({}));if(!res.ok||!result.ok)throw Error(result.error||"Report could not be sent. Try again.");
+    status.textContent="Sent to the administrator. Thank you!";area.disabled=true;send.hidden=true;cancel.textContent="Done";
+   }catch(err){status.textContent=err.message||"Report could not be sent.";send.disabled=false;}
+  };
+  d.showModal();area.focus();
+ }
+ const buttons=new WeakMap();
+ function showError(anchor,context=pageContext){
+  if(!anchor)return;
+  let item=buttons.get(anchor);
+  if(item){item.snapshot=anchor.textContent;return;}
+  const b=document.createElement("button");b.type="button";b.className="bb-report-error";b.textContent="Report Error";b.onclick=()=>openReport("error",context);
+  anchor.after(b);item={snapshot:anchor.textContent};buttons.set(anchor,item);
+  const observer=new MutationObserver(()=>{if(anchor.textContent!==item.snapshot||!anchor.textContent){observer.disconnect();b.remove();buttons.delete(anchor);}});
+  observer.observe(anchor,{childList:true,characterData:true,subtree:true});
+ }
+ window.bbReports={open:openReport,showError};
+}
 if(location.pathname==="/groups.html")return;
 const tools=document.createElement("div");tools.className="bb-tools";
 const panel=document.createElement("dialog");panel.className="bb-panel";
@@ -25,7 +68,8 @@ if(kind==="Settings"){const label=document.createElement("label");label.textCont
 else if(kind==="Notifications"){const data=window.bobertUnread;const p=document.createElement("p");p.textContent=data?data.total+" unread private messages":"Notifications are loading.";panel.append(p);for(const m of (data?.latest||[]).slice().reverse()){const a=document.createElement("a");a.href="/messages.html?peer="+encodeURIComponent(m.from);a.textContent="Message from "+m.name;panel.append(a)}}
 else{for(const [name,url] of [["Browser","/"],["Apps","/apps.html"],["Messages","/messages.html"],["Calls","/calls.html"],["BobertGPT","/bobertgpt.html"]]){const a=document.createElement("a");a.href=url;a.textContent=name;panel.append(a)}}
 panel.append(button("Close",()=>panel.close()));if(!panel.open)panel.showModal()}
-const notify=button("Notifications",()=>show("Notifications")),settings=button("Settings",()=>location.href="/settings.html");const host=document.querySelector("#profile-menu");if(host){tools.classList.add("bb-profile-tools");tools.append(notify,settings);host.insertBefore(tools,host.querySelector('form[action="/logout"]'));document.body.append(panel);}else{panel.remove();}
+const notify=button("Notifications",()=>show("Notifications")),settings=button("Settings",()=>location.href="/settings.html");const host=document.querySelector("#profile-menu");if(host){tools.classList.add("bb-profile-tools");tools.append(notify,settings,button("User Feedback",()=>window.bbReports?.open("feedback")),button("Report Error",()=>window.bbReports?.open("error")));host.insertBefore(tools,host.querySelector('form[action="/logout"]'));document.body.append(panel);}else{panel.remove();}
 function updateUnread(){const n=window.bobertUnread?.total||0;notify.textContent=n?"Notifications ("+n+")":"Notifications"}window.addEventListener("bobert-unread",updateUnread);updateUnread();
 document.addEventListener("keydown",e=>{if(document.body.matches(".in-call,.direct,.finished,.call-only")||document.querySelector("#group-frame:not([hidden])")||!e.altKey||!e.shiftKey||e.ctrlKey||e.metaKey||e.target.closest("input,textarea,select,[contenteditable]"))return;const url={a:"/apps.html",m:"/messages.html",c:"/calls.html"}[e.key.toLowerCase()];if(url){e.preventDefault();location.href=url}});
 })();
+
