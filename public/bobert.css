@@ -428,7 +428,7 @@ body.bb-app .videos .avatar{border-radius:16px}
 body.in-call .bb-tools,body.call-only .bb-tools,body.direct .bb-tools,body.finished .bb-tools,body:has(#group-frame:not([hidden])) .bb-tools{display:none}
 html[data-bb-theme=dark]{color-scheme:dark;--bb-surface:#24354b;--bb-border:#40536d;--bb-ink:#e5edf8;--bb-muted:#b9cbe0}
 html[data-bb-theme=dark] body.bb-app:not(.in-call):not(.call-only):not(.direct):not(.finished){background:#172337;color:#e5edf8}
-html[data-bb-theme=dark] .bb-panel,html[data-bb-theme=dark] body.bb-app header,html[data-bb-theme=dark] body.bb-app .sidebar,html[data-bb-theme=dark] body.bb-app .main,html[data-bb-theme=dark] body.bb-app section,html[data-bb-theme=dark] body.bb-app .app[href]{background:#24354b;color:#e5edf8;border-color:#40536d}
+html[data-bb-theme=dark] .bb-panel,html[data-bb-theme=dark] body.bb-app header,html[data-bb-theme=dark] body.bb-app .sidebar,html[data-bb-theme=dark] body.bb-app .app[href]{background:#24354b;color:#e5edf8;border-color:#40536d}
 html[data-bb-theme=dark] body.bb-app input,html[data-bb-theme=dark] body.bb-app textarea,html[data-bb-theme=dark] body.bb-app select{background:#172337;color:#e5edf8;border-color:#40536d}
 
 /* Layout-safe shared controls, no overlays over message composers or proxy content. */
@@ -440,8 +440,8 @@ body.bb-app header .back{margin-left:auto}
 body.bb-app .dot.busy{background:#e59a21}
 body.bb-app .bb-tools button:hover,body.bb-app .bb-panel button:hover{filter:brightness(.94)}
 body.bb-app .msg{background:#edf2f8;color:#203047}body.bb-app .msg.mine{background:var(--bb-blue);color:white}
-html[data-bb-theme=dark] body.bb-app aside,html[data-bb-theme=dark] body.bb-app .composer-wrap,html[data-bb-theme=dark] body.bb-app .conversation,html[data-bb-theme=dark] body.bb-app .composer{background:#24354b;color:#e5edf8;border-color:#40536d}
-html[data-bb-theme=dark] body.bb-app .msg:not(.mine),html[data-bb-theme=dark] body.bb-app .bubble:not(.mine){background:#31455e;color:#e5edf8}
+html[data-bb-theme=dark] body.bb-app aside,html[data-bb-theme=dark] body.bb-app .composer{background:#24354b;color:#e5edf8;border-color:#40536d}
+html[data-bb-theme=dark] body.bb-app .msg:not(.mine){background:#31455e;color:#e5edf8}
 html[data-bb-theme=dark] body.bb-app .muted,html[data-bb-theme=dark] body.bb-app .intro,html[data-bb-theme=dark] body.bb-app .app p,html[data-bb-theme=dark] body.bb-app .contact-info small,html[data-bb-theme=dark] body.bb-app .empty,html[data-bb-theme=dark] body.bb-app .empty strong,html[data-bb-theme=dark] body.bb-app .msg:not(.mine) small,html[data-bb-theme=dark] body.bb-app .sender{color:#c1cde0}
 html[data-bb-theme=dark] body.bb-app .contact.selected,html[data-bb-theme=dark] body.bb-app .contact:hover,html[data-bb-theme=dark] body.bb-app #contacts div:hover,html[data-bb-theme=dark] body.bb-app #group-calls div:hover{background:#344b69}
 html[data-bb-theme=dark] body.bb-app .suggestion,html[data-bb-theme=dark] body.bb-app .new-chat,html[data-bb-theme=dark] body.bb-app .bubble pre,html[data-bb-theme=dark] body.bb-app .bubble code,html[data-bb-theme=dark] body.bb-app .md-table th{background:#31455e;color:#e5edf8}
@@ -591,3 +591,135 @@ body.website-fullscreen #browser-chrome{display:none!important}
 body.website-fullscreen #tab-frames,#tab-frames:fullscreen{position:fixed!important;inset:0!important;width:100%!important;height:100%!important}
 .website-fullscreen-exit{position:absolute;z-index:2147483647;top:12px;right:12px;padding:8px 14px;border:1px solid #8fa4c0;border-radius:10px;background:#172337;color:white;cursor:pointer}
 .website-fullscreen-exit[hidden]{display:none!important}
+
+
+/* Native dark appearance: page, surface and interactive states are distinct.
+   This styles Bobert's own interface, never the content of proxied frames. */
+html[data-bb-theme=dark] {
+  color-scheme:dark;
+  --bb-page:#111820;
+  --bb-bg:#19232e;
+  --bb-panel:#111820;
+  --bb-surface:#19232e;
+  --bb-soft:#263443;
+  --bb-hover:#304155;
+  --bb-field:#202c39;
+  --bb-border:#39495b;
+  --bb-text:#edf2f8;
+  --bb-ink:var(--bb-text);
+  --bb-sub:#b6c4d3;
+  --bb-muted:var(--bb-sub);
+  --bb-soft-text:#dbe7fa;
+  --bb-link:#9bbfff;
+  --bb-focus:#9bbfff;
+  --bb-action:#285ab0;
+  --bb-action-text:#ffffff;
+  --bb-danger:#a82b35;
+  --bb-error:#ffb4b8;
+  --bb-success:#8de1b0;
+}
+html[data-bb-theme=dark] body:is(.bb-browser,.bb-app,.bb-admin,.bb-settings,.bb-login) {
+  background:var(--bb-page);color:var(--bb-text);
+}
+html[data-bb-theme=dark] body.bb-app:not(.in-call):not(.call-only):not(.direct):not(.finished){
+  background:var(--bb-page);color:var(--bb-text);
+}
+html[data-bb-theme=dark] :is(.bb-panel,body.bb-app header,body.bb-app .sidebar,body.bb-app aside,body.bb-app .app[href],body.bb-admin section,body.bb-settings section,body.bb-login main){
+  background:var(--bb-bg);color:var(--bb-text);border-color:var(--bb-border);box-shadow:none;
+}
+html[data-bb-theme=dark] body:is(.bb-app,.bb-admin,.bb-settings,.bb-login) :is(input:not([type=file]):not([type=checkbox]):not([type=radio]),textarea,select){
+  background:var(--bb-field);color:var(--bb-text);border-color:var(--bb-border);
+}
+html[data-bb-theme=dark] body:is(.bb-app,.bb-admin,.bb-settings,.bb-login) :is(input,textarea)::placeholder{color:var(--bb-sub);opacity:1}
+html[data-bb-theme=dark] body:is(.bb-browser,.bb-app,.bb-admin,.bb-settings,.bb-login) :focus-visible{outline:2px solid var(--bb-focus);outline-offset:3px}
+html[data-bb-theme=dark] body:is(.bb-app,.bb-admin,.bb-settings,.bb-login) dialog,
+html[data-bb-theme=dark] .bb-panel{background:var(--bb-bg);color:var(--bb-text);border-color:var(--bb-border);box-shadow:0 16px 48px #0007}
+html[data-bb-theme=dark] dialog::backdrop{background:#080c12a8}
+html[data-bb-theme=dark] body:is(.bb-app,.bb-admin,.bb-settings,.bb-login) :is(.error,.message.error){color:var(--bb-error)}
+html[data-bb-theme=dark] :is(.bb-tools button,.bb-panel button,.bb-panel a,body.bb-app header .back){
+  background:transparent;color:var(--bb-link);border:1px solid transparent;box-shadow:none;
+}
+html[data-bb-theme=dark] :is(.bb-tools button,.bb-panel button,.bb-panel a,body.bb-app header .back):hover{
+  background:var(--bb-soft);color:var(--bb-text);filter:none;
+}
+html[data-bb-theme=dark] .bb-toast{background:var(--bb-bg);color:var(--bb-text);border:1px solid var(--bb-border);box-shadow:0 8px 30px #0007}
+html[data-bb-theme=dark] .bb-toast a{color:var(--bb-link)}
+
+/* Browser chrome: no separate tile behind every icon. */
+html[data-bb-theme=dark] body.bb-browser :is(.homepage,.tab-home,.tab-frames,.site-footer,.tab-home-footer){
+  background:var(--bb-page);color:var(--bb-sub);border-color:var(--bb-border);
+}
+html[data-bb-theme=dark] body.bb-browser :is(.browser-chrome,.tab-strip,.navigation-bar){background:var(--bb-bg);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-browser :is(.browser-tab,.chrome-button,.tab-close,.tab-address-form button){
+  background:transparent;color:var(--bb-sub);box-shadow:none;
+}
+html[data-bb-theme=dark] body.bb-browser .browser-tab[aria-selected=true]{background:var(--bb-soft);color:var(--bb-text);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-browser :is(.chrome-button:not(:disabled),.tab-close,.tab-address-form button):hover{background:var(--bb-hover);color:var(--bb-text)}
+html[data-bb-theme=dark] body.bb-browser .chrome-button:disabled:hover{background:transparent}
+html[data-bb-theme=dark] body.bb-browser :is(.search-box,.tab-address-form){background:var(--bb-field);border:1px solid var(--bb-border);box-shadow:none}
+html[data-bb-theme=dark] body.bb-browser :is(.search-box,.tab-address-form):focus-within{border-color:var(--bb-focus);box-shadow:none}
+html[data-bb-theme=dark] body.bb-browser :is(.profile-menu,.bookmarks-panel){background:var(--bb-bg);color:var(--bb-text);border-color:var(--bb-border);box-shadow:0 12px 32px #0006}
+html[data-bb-theme=dark] body.bb-browser .profile-menu :is(a,button,#admin-link:not([hidden]),.bobertgpt-menu-link){background:transparent;color:var(--bb-link);border-color:transparent;box-shadow:none}
+html[data-bb-theme=dark] body.bb-browser .profile-menu :is(a,button,#admin-link:not([hidden]),.bobertgpt-menu-link):hover{background:var(--bb-soft);color:var(--bb-text);transform:none}
+html[data-bb-theme=dark] body.bb-browser :is(.site-footer a,.tab-home-footer a,.profile-menu small,.bookmarks-empty){color:var(--bb-sub)}
+
+/* Apps and community: only actual cards receive raised surfaces. */
+html[data-bb-theme=dark] body.bb-apps .app[href]:hover{background:var(--bb-soft);border-color:var(--bb-border);box-shadow:none}
+html[data-bb-theme=dark] body.bb-apps .icon.ai{background:transparent}
+html[data-bb-theme=dark] body.bb-community :is(.community-feed,.board-sidebar,#posts){background:transparent;box-shadow:none}
+html[data-bb-theme=dark] body.bb-community :is(.board-card,.board-empty,.post-dialog,.post-menu .board-actions){background:var(--bb-bg);color:var(--bb-text);border-color:var(--bb-border);box-shadow:none}
+html[data-bb-theme=dark] body.bb-community .board-empty{color:var(--bb-sub)}
+html[data-bb-theme=dark] body.bb-community .community-composer textarea{background:transparent}
+html[data-bb-theme=dark] body.bb-community :is(.category-links button:not([aria-pressed=true]),#board-refresh,.post-menu .board-actions button){background:transparent;color:var(--bb-link)}
+html[data-bb-theme=dark] body.bb-community :is(.category-links button,.post-menu .board-actions button):hover{background:var(--bb-soft);color:var(--bb-text)}
+
+/* BobertGPT: assistant replies sit directly on the canvas, not in slabs. */
+html[data-bb-theme=dark] body.bb-gpt :is(.app,.main,.chat,.composer-wrap,.bubble:not(.mine)){background:transparent;color:var(--bb-text);box-shadow:none}
+html[data-bb-theme=dark] body.bb-gpt .top{background:var(--bb-page);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-gpt .bubble.mine{background:var(--bb-soft);color:var(--bb-text)}
+html[data-bb-theme=dark] body.bb-gpt .composer{background:var(--bb-bg);border-color:var(--bb-border);box-shadow:none}
+html[data-bb-theme=dark] body.bb-gpt .composer textarea{background:transparent;color:var(--bb-text)}
+html[data-bb-theme=dark] body.bb-gpt .composer:focus-within{border-color:var(--bb-focus)}
+html[data-bb-theme=dark] body.bb-gpt :is(.history-row button,.side-bottom,.pill){background:transparent;color:var(--bb-sub);border-color:transparent}
+html[data-bb-theme=dark] body.bb-gpt :is(.new-chat,.suggestion,.render-toolbar button,.render-action,.bubble pre,.bubble code,.md-table th){background:var(--bb-soft);color:var(--bb-text);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-gpt :is(.history-row button,.new-chat,.suggestion,.render-toolbar button,.render-action):hover{background:var(--bb-hover);color:var(--bb-text)}
+html[data-bb-theme=dark] body.bb-gpt :is(.welcome p,.thinking,.fine,.files,#status){color:var(--bb-sub)}
+html[data-bb-theme=dark] body.bb-gpt .bubble a{color:var(--bb-link)}
+html[data-bb-theme=dark] body.bb-gpt .md-table :is(th,td){border-color:var(--bb-border)}
+
+/* Messages: keep only message bubbles and real controls visually separated. */
+html[data-bb-theme=dark] body.bb-messages :is(.conversation,.thread,#thread){background:var(--bb-page);color:var(--bb-text);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-messages .composer{background:var(--bb-page);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-messages .msg:not(.mine){background:var(--bb-soft);color:var(--bb-text)}
+html[data-bb-theme=dark] body.bb-messages .msg.mine{background:var(--bb-action);color:var(--bb-action-text)}
+html[data-bb-theme=dark] body.bb-messages :is(.tabs button,.tabs a){background:transparent;color:var(--bb-sub)}
+html[data-bb-theme=dark] body.bb-messages :is(.tabs .chosen,#new-group,.avatar,.group-avatar){background:var(--bb-soft);color:var(--bb-soft-text)}
+html[data-bb-theme=dark] body.bb-messages :is(.contact.selected,.contact:hover){background:var(--bb-soft)}
+html[data-bb-theme=dark] body.bb-messages .dot{border-color:var(--bb-bg)}
+html[data-bb-theme=dark] body.bb-messages .composer :is(label,button):not(#send){background:transparent;color:var(--bb-link);border-color:transparent}
+html[data-bb-theme=dark] body.bb-messages #send{background:var(--bb-action);color:var(--bb-action-text)}
+html[data-bb-theme=dark] body.bb-messages .msg .bb-message-actions button{background:transparent;color:inherit;border:0}
+html[data-bb-theme=dark] body.bb-messages .msg .bb-quote{background:#11182055;color:inherit;border-color:currentColor}
+html[data-bb-theme=dark] body.bb-messages #reply-preview{background:var(--bb-soft);color:var(--bb-text);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-messages dialog button{background:var(--bb-soft);color:var(--bb-text)}
+
+/* Call directory only; active-call controls keep their functional colors. */
+html[data-bb-theme=dark] body.bb-calls:not(.in-call):not(.direct):not(.finished) #directory{background:var(--bb-page);color:var(--bb-text);border:0;box-shadow:none}
+html[data-bb-theme=dark] body.bb-calls :is(#call-tabs button,.contact-avatar){background:var(--bb-soft);color:var(--bb-soft-text);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-calls #call-tabs button:not(.selected){background:transparent;color:var(--bb-sub);border-color:transparent}
+html[data-bb-theme=dark] body.bb-calls :is(#contacts div:hover,#group-calls div:hover){background:var(--bb-soft)}
+
+/* Settings, admin and sign-in share the same form and status styles. */
+html[data-bb-theme=dark] body.bb-settings header{background:var(--bb-bg);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-admin :is(.metric,th){background:var(--bb-field);color:var(--bb-text);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-admin .status-dot{box-shadow:none}
+html[data-bb-theme=dark] body.bb-admin .status:has(.online){color:var(--bb-success)}
+html[data-bb-theme=dark] body.bb-admin .message,html[data-bb-theme=dark] body.bb-login .error{color:var(--bb-error)}
+html[data-bb-theme=dark] body.bb-admin :is(.user-history,.rule-label small){color:var(--bb-link)}
+html[data-bb-theme=dark] body.bb-admin #site-rules :is(select,input:not([type=hidden])){background:var(--bb-field);color:var(--bb-text)}
+html[data-bb-theme=dark] .bb-notify{background:transparent;color:var(--bb-link);border-color:transparent}
+html[data-bb-theme=dark] .bb-notify:hover{background:var(--bb-soft);color:var(--bb-text)}
+html[data-bb-theme=dark] body.bb-gpt #prompt,html[data-bb-theme=dark] body.bb-community #post-text{background:transparent}
+html[data-bb-theme=dark] body.bb-gpt .bubble hr{border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-groups #status{color:var(--bb-sub)}
+html[data-bb-theme=dark] body.bb-groups:not(.call-only) :is(section,#thread p){background:var(--bb-bg);color:var(--bb-text)}
