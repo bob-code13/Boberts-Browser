@@ -13,9 +13,12 @@ async function getHuman(){
  if(!humanReady)humanReady=(async()=>{
   const {default:Human}=await import("/human/human.esm.js");
   const human=new Human({backend:"webgl",modelBasePath:"/human/models/",cacheModels:true,cacheSensitivity:0,debug:false,face:{enabled:true,detector:{maxDetected:2,rotation:true,skipFrames:0,skipTime:0},mesh:{enabled:true},iris:{enabled:false},description:{enabled:true,modelPath:"faceres.json",skipFrames:0,skipTime:0},emotion:{enabled:false},antispoof:{enabled:true,skipFrames:0,skipTime:0},liveness:{enabled:true,skipFrames:0,skipTime:0}},body:{enabled:false},hand:{enabled:false},object:{enabled:false},gesture:{enabled:false},segmentation:{enabled:false}});
-  await human.load();
-  // Compile GPU kernels before the user starts a scan; never activate the camera here.
-  try{await human.warmup({warmup:"face"});}catch(error){console.warn("Face warmup unavailable",error);}
+  try { await human.load(); } catch (error) {
+   // Some browsers disable IndexedDB; retry without persistent model caching.
+   human.config.cacheModels=false;
+   await human.load();
+  }
+  // Avoid a separate warmup inference while a login is already waiting.
   return human;
  })().catch(error=>{humanReady=null;throw error;});
  return humanReady;
@@ -86,3 +89,4 @@ if(panel&&start&&preview){
  if(enroll)byId("face-remove").onclick=async()=>{if(running)return;try{await request("remove",{});byId("face-remove").hidden=true;status.textContent="Face sign-in removed.";}catch(e){status.textContent=e.message;}};
  window.addEventListener("pagehide",()=>{controller?.abort();stop();});
 }
+
