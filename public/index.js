@@ -9,6 +9,8 @@ const browserChrome = document.getElementById("browser-chrome");
 const tabStrip = document.getElementById("tab-strip");
 const newTabButton = document.getElementById("new-tab");
 const homeButton = document.getElementById("home-button");
+const reportButton=document.getElementById("report-website-error");
+reportButton?.addEventListener("click",()=>window.bbReports?.open("error","Website navigation"));
 const tabAddressForm = document.getElementById("tab-address-form");
 const tabAddress = document.getElementById("tab-address");
 const tabFrames = document.getElementById("tab-frames");
@@ -273,9 +275,19 @@ function showBlockedNotice(message) {
   dialog.append(title,notice,close);document.body.append(dialog);dialog.onclose=()=>dialog.remove();
   if(dialog.showModal)dialog.showModal();else{dialog.remove();alert(message);}
 }
+function showBrowserError(message,context="Website navigation") {
+  const d=document.createElement("dialog");d.className="bb-report-dialog";
+  const h=document.createElement("h2");h.textContent="Unable to open website";
+  const p=document.createElement("p");p.textContent=message;
+  const actions=document.createElement("div");actions.className="bb-report-actions";
+  const close=document.createElement("button");close.type="button";close.textContent="Close";close.onclick=()=>d.close();
+  const report=document.createElement("button");report.type="button";report.textContent="Report Error";report.className="bb-report-send";
+  report.onclick=()=>{d.close();window.bbReports?.open("error",context);};
+  actions.append(close,report);d.append(h,p,actions);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();
+}
 async function navigateTab(tab, input, addHistory = true) {
   if (!input.trim()) return;
-  let url;try { url = search(input.trim(), searchEngine.value); } catch (err) { alert(err.message); return; }
+  let url;try { url = search(input.trim(), searchEngine.value); } catch (err) { showBrowserError(err.message); return; }
   const navigationId = ++tab.navigationId;
   try {
     const response = await fetch("/api/site-check", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url,input:input.trim()})});
@@ -285,8 +297,8 @@ async function navigateTab(tab, input, addHistory = true) {
       if (!tabs.includes(tab) || navigationId !== tab.navigationId) return;
       if(decision.blocked){showBlockedNotice(decision.message||"No Beykert!");return;}
       if(typeof decision.url==="string")url=normalizeDestination(decision.url);
-    }else{showBlockedNotice("Safety check unavailable. Please try again.");return;}
-  } catch { if(tabs.includes(tab)&&navigationId===tab.navigationId)showBlockedNotice("Safety check unavailable. Please try again.");return; }
+    }else{showBrowserError("Safety check unavailable. Please try again.","Safety check");return;}
+  } catch { if(tabs.includes(tab)&&navigationId===tab.navigationId)showBrowserError("Safety check unavailable. Please try again.","Safety check");return; }
   if (!tabs.includes(tab) || navigationId !== tab.navigationId) return;
   if (addHistory) recordNavigation(input, url);
   if (addHistory && tab.history[tab.historyIndex] !== url) {
@@ -320,7 +332,7 @@ async function navigateTab(tab, input, addHistory = true) {
     console.error("Bobert's Browser navigation failed", err);
     if (tabs.includes(tab)) {
       activateTab(tab.id);
-      alert("Unable to open website: " + String(err));
+      showBrowserError("The website could not be loaded. Please try again.");
     }
   }
 }
@@ -391,6 +403,7 @@ document.addEventListener("keydown", (event) => {
 });
 // Open directly into the browser shell so tabs and address bar are always visible.
 createTab();
+
 
 
 
