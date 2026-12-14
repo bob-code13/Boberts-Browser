@@ -4,7 +4,13 @@ const $=id=>document.getElementById(id);
 let posts=[],admin=false,sending=false;
 const status=message=>{$("board-status").textContent=message;};
 const reportError=e=>status(e.message);
-const attachment=createAttachment($("post-image"),$("post-preview"),$("post-form"),reportError,()=>{$("post-send").disabled=attachment.pending||sending;});
+const postStatus=message=>{$("post-status").textContent=message;};
+const dialog=$("post-dialog");
+$("add-post").onclick=()=>{postStatus("");dialog.showModal();$("post-text").focus();};
+$("post-cancel").onclick=()=>{if(!sending)dialog.close();};
+dialog.addEventListener("cancel",e=>{if(sending)e.preventDefault();});
+dialog.addEventListener("close",()=>{$("add-post").focus();});
+const attachment=createAttachment($("post-image"),$("post-preview"),$("post-form"),e=>postStatus(e.message),()=>{$("post-send").disabled=attachment.pending||sending;});
 async function api(body){
   const r=await fetch("/api/community",body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});
   if(r.status===401){location.replace("/login");throw Error("Session expired");}
@@ -40,8 +46,9 @@ function render(){
   }
 }
 async function load(){const data=await api();posts=data.posts;admin=data.admin;render();}
-$("post-form").onsubmit=async e=>{e.preventDefault();if(sending||attachment.pending)return;const text=$("post-text").value.trim();if(!text&&!attachment.value){status("Write a post or attach an image.");return;}sending=true;$("post-send").disabled=true;$("post-image").disabled=true;try{status(attachment.value?"Checking image…":"Posting…");await api({text,category:$("category").value,image:attachment.value});$("post-text").value="";attachment.clear();status("Posted.");await load();}catch(err){reportError(err);}finally{sending=false;$("post-send").disabled=attachment.pending;$("post-image").disabled=false;}};
+$("post-form").onsubmit=async e=>{e.preventDefault();if(sending||attachment.pending)return;const text=$("post-text").value.trim();if(!text&&!attachment.value){postStatus("Write a post or attach an image.");return;}sending=true;$("post-send").disabled=true;$("post-image").disabled=true;$("post-cancel").disabled=true;try{postStatus(attachment.value?"Checking image…":"Posting…");await api({text,category:$("category").value,image:attachment.value});$("post-text").value="";attachment.clear();postStatus("");dialog.close();status("Posted.");await load().catch(reportError);}catch(err){postStatus(err.message);}finally{sending=false;$("post-send").disabled=attachment.pending;$("post-image").disabled=false;$("post-cancel").disabled=false;}};
 $("board-search").oninput=render;$("board-filter").onchange=()=>{for(const b of document.querySelectorAll("[data-category]"))b.setAttribute("aria-pressed",String(b.dataset.category===$("board-filter").value));render();};
 for(const b of document.querySelectorAll("[data-category]"))b.onclick=()=>{$("board-filter").value=b.dataset.category;$("board-filter").onchange();};$("board-refresh").onclick=()=>load().catch(reportError);load().catch(reportError);setInterval(()=>fetch("/api/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).catch(()=>{}),30000);
 })();
+
 
