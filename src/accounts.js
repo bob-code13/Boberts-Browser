@@ -26,6 +26,9 @@ try {
 }
 if (!Array.isArray(db.activity)) db.activity = [];
 if (!Array.isArray(db.siteRules)) db.siteRules = [];
+if (!Array.isArray(db.feedback)) db.feedback = [];
+const reportContexts = new Set(["Browser", "Website navigation", "Safety check", "Messages", "Community Bulletin Board", "BobertGPT", "Calls", "Group calls", "Settings", "Apps", "Admin Dashboard", "Other"]);
+const REPORT_LIMIT = 500;
 db.maintenance = db.maintenance === true;
 setSiteRules(db.siteRules);
 if(Number.isInteger(db.maxConcurrentPeople)&&db.maxConcurrentPeople>=1&&db.maxConcurrentPeople<=10)maxConcurrentPeople=db.maxConcurrentPeople;
@@ -132,6 +135,11 @@ function isOnline(id) {
   const last = db.usage[id]?.last || 0;
   return !isSuspended(id) && last > 0 && Date.now() - last >= 0 && Date.now() - last < 90000;
 }
+function feedbackInbox() {
+  const unread = db.feedback.filter(r=>!r.resolved).length;
+  const rows = [...db.feedback].reverse().map(r=>`<article class="feedback-item"><div class="feedback-meta"><strong>${r.type==="error"?"Error report":"User feedback"} · ${escapeHtml(r.context)}</strong><span>${r.resolved?"Resolved":"Open"}</span></div><p class="feedback-author">${escapeHtml(r.name)} · ${escapeHtml(r.email)} · <time datetime="${escapeHtml(r.created)}">${escapeHtml(r.created.replace("T"," ").slice(0,16))} UTC</time></p><p class="feedback-description">${escapeHtml(r.text||"No additional description.")}</p><form method="post" action="/admin/feedback"><input type="hidden" name="id" value="${escapeHtml(r.id)}"><button type="submit" name="action" value="${r.resolved?"reopen":"resolve"}" class="secondary">${r.resolved?"Reopen":"Mark resolved"}</button><button type="submit" name="action" value="delete" class="secondary" onclick="return confirm('Delete this report permanently?')">Delete</button></form></article>`).join("");
+  return `<section id="feedback-inbox"><div class="section-heading"><h2>Feedback &amp; error reports</h2><span class="metric-note">${unread} open · ${db.feedback.length} total</span></div><p>Private reports from signed-in users. Reload to see new submissions.</p><div class="feedback-list">${rows||"<p>No reports yet.</p>"}</div></section>`;
+}
 function dashboard(message = "") {
   const rows = db.users.map((u) => `<tr><td><button type="button" class="user-history" data-user-id="${u.id}" data-user-name="${escapeHtml(u.name)}">${escapeHtml(u.name)}</button></td><td>${escapeHtml(u.email)}</td><td><span class="status" data-user-id="${u.id}"><span class="status-dot ${isOnline(u.id) ? "online" : ""}"></span><span class="status-text">${isOnline(u.id) ? "Online" : "Offline"}</span></span></td><td class="usage-hours" data-user-id="${u.id}">${((db.usage[u.id]?.seconds || 0) / 3600).toFixed(2)} hours</td><td><form method="post" action="/admin/delete" onsubmit="return confirm('Delete this account?')"><input type="hidden" name="id" value="${u.id}"><button class="danger">Delete</button></form><button type="button" class="danger reset-trigger" data-reset-id="${u.id}" data-reset-name="${escapeHtml(u.name)}">Reset password</button><button type="button" class="secondary suspend-trigger" data-suspend-id="${u.id}" data-suspend-name="${escapeHtml(u.name)}">${isSuspended(u.id)?"Edit suspension":"End session"}</button>${isSuspended(u.id)?`<small class="suspension-note">Suspended until ${suspensionLabel(u.id)}</small><form method="post" action="/admin/suspend"><input type="hidden" name="id" value="${u.id}"><input type="hidden" name="action" value="lift"><button class="secondary">Lift suspension</button></form>`:""}</td></tr>`).join("");
   const siteRows = db.siteRules.map(rule=>`<div class="site-rule-row"><form method="post" action="/admin/site-rules"><input type="hidden" name="type" value="${escapeHtml(rule.type)}"><input type="hidden" name="value" value="${escapeHtml(rule.value)}"><div class="rule-label"><strong>${escapeHtml(rule.value)}</strong><small>${rule.type==="domain"?"Website":"Keyword"}</small></div><label>Message<input name="message" maxlength="300" value="${escapeHtml(rule.message)}" required></label><button type="submit">Save</button></form><form method="post" action="/admin/site-rules" onsubmit="return confirm('Remove this block rule?')"><input type="hidden" name="type" value="${escapeHtml(rule.type)}"><input type="hidden" name="value" value="${escapeHtml(rule.value)}"><input type="hidden" name="action" value="delete"><button type="submit" class="danger">Remove</button></form></div>`).join("");
@@ -143,6 +151,7 @@ function dashboard(message = "") {
   <div class="metric"><span class="metric-label">Registered accounts</span><div class="metric-value">${db.users.length}</div><span class="metric-note">People with browser access</span></div>
 </div>
 <section><div class="section-heading"><h2>Accounts</h2><span class="metric-note">Automatically updates every 30 seconds</span></div><input id="account-search" type="search" placeholder="Search accounts by name or email" aria-label="Search accounts"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Usage</th><th>Action</th></tr></thead><tbody>${rows || '<tr><td colspan="5">No accounts yet.</td></tr>'}</tbody></table></section>
+${feedbackInbox()}
 <section id="site-rules"><div class="section-heading"><h2>Website &amp; keyword restrictions</h2><span class="metric-note">${db.siteRules.length} custom rules</span></div><p>Block a domain and its subdomains, or a keyword/phrase entered in the browser search bar. Choose the notice shown when a rule matches.</p><form class="site-rule-add" method="post" action="/admin/site-rules"><label>Rule type<select name="type"><option value="domain">Website</option><option value="keyword">Keyword / phrase</option></select></label><label>Website or keyword<input name="value" maxlength="253" placeholder="example.org or a phrase" required></label><label>Blocked message<input name="message" maxlength="300" value="${DEFAULT_BLOCK_MESSAGE}" required></label><button type="submit">Add rule</button></form><div class="site-rule-list">${siteRows || '<p>No custom restrictions yet.</p>'}</div><p class="metric-note">Existing family DNS filtering stays enabled. Keyword notices apply to Bobert’s address/search bar, not every search inside an external website.</p></section><section><h2>Capacity</h2><form method="post" action="/admin/capacity"><label>Concurrent accounts (1–10)<input type="number" name="limit" min="1" max="10" value="${maxConcurrentPeople}" required></label><button>Save limit</button></form><p>Server process memory: ${Math.round(process.memoryUsage().rss/1048576)} MB</p></section><dialog id="history-dialog" class="history-dialog"><button type="button" class="close-history" id="history-close">Close</button><h2 id="history-title">Account history</h2><p>Searches entered in the browser and websites opened through its navigation controls. In-page clicks and searches inside external websites may not appear.</p><table><thead><tr><th>Time</th><th>Type</th><th>Search or website</th></tr></thead><tbody id="history-body"></tbody></table></dialog><dialog id="reset-dialog" class="reset-dialog"><h2>Reset password</h2><p id="reset-name"></p><form method="post" action="/admin/reset-password"><input type="hidden" id="reset-id" name="id"><label for="reset-new-password">New password (8–256 characters)</label><input id="reset-new-password" type="password" name="password" minlength="8" maxlength="256" autocomplete="new-password" required><button type="submit">Save password</button><button type="button" class="cancel" id="reset-cancel">Cancel</button></form></dialog><dialog id="suspend-dialog" class="reset-dialog"><h2>End session</h2><p id="suspend-name"></p><form method="post" action="/admin/suspend"><input type="hidden" id="suspend-id" name="id"><label for="suspend-duration">Suspend access for</label><div class="suspend-fields"><input id="suspend-duration" name="duration" type="number" min="1" max="525600" value="30" required><select name="unit" aria-label="Duration unit"><option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option></select></div><p>Ends all sessions for this account immediately. Sign-in is restored automatically when the suspension expires.</p><button type="submit" class="danger">End session</button><button type="button" id="suspend-cancel" class="cancel">Cancel</button></form></dialog><dialog id="add-account-dialog" class="reset-dialog"><h2>Add an account</h2><form action="/admin/add" method="post"><label for="name">Full name</label><input id="name" name="name" maxlength="80" required><label for="email">Email</label><input id="email" type="email" name="email" maxlength="200" required><label for="password">Password (8+ characters)</label><input id="password" type="password" name="password" minlength="8" maxlength="256" autocomplete="new-password" required><button type="submit">Create account</button><button type="button" class="cancel" id="add-cancel">Cancel</button></form></dialog></main><script>
   const addDialog=document.getElementById("add-account-dialog");document.getElementById("add-user").onclick=()=>addDialog.showModal();document.getElementById("add-cancel").onclick=()=>addDialog.close();document.getElementById("account-search").oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll(".bb-admin main section tbody tr").forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(q)});};
   const suspendDialog=document.getElementById("suspend-dialog");
@@ -466,6 +475,30 @@ export function installAuth(fastify) {
     reply.header("Set-Cookie",cookieName+"=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
     return reply.redirect("/");
   });
+  fastify.post("/api/feedback", {bodyLimit:12288}, async (req,reply)=>{
+    if(!validOrigin(req))return reply.code(403).send({error:"Invalid origin"});
+    const user=currentUser(req),body=req.body||{};
+    if(!user)return reply.code(401).send({error:"Authentication required"});
+    const {type,context}=body,description=body.text;
+    if(!["feedback","error"].includes(type)||!reportContexts.has(context)||typeof description!=="string"||description.length>2000||(type==="feedback"&&!description.trim()))return reply.code(400).send({error:"Enter a valid report (maximum 2,000 characters)."});
+    const since=Date.now()-86400000;
+    if(db.feedback.filter(r=>r.userId===user.id&&Date.parse(r.created)>since).length>=10)return reply.code(429).send({error:"Daily report limit reached. Try again tomorrow."});
+    if(db.feedback.length>=REPORT_LIMIT)return reply.code(503).send({error:"The feedback inbox is full. Please try later."});
+    const report={id:randomBytes(16).toString("hex"),userId:user.id,name:user.name,email:user.email,type,context,text:description.trim(),created:new Date().toISOString(),resolved:false};
+    db.feedback.push(report);
+    try{saveDb();}catch(e){db.feedback.pop();throw e;}
+    return {ok:true};
+  });
+  fastify.post("/admin/feedback",async(req,reply)=>{
+    if(!validOrigin(req))return reply.code(403).send("Invalid origin");
+    const {id,action}=req.body||{},index=db.feedback.findIndex(r=>r.id===id);
+    if(index<0)return reply.code(404).send("Report not found");
+    if(!["resolve","reopen","delete"].includes(action))return reply.code(400).send("Invalid report action");
+    if(action==="delete")db.feedback.splice(index,1);
+    else db.feedback[index].resolved=action==="resolve";
+    saveDb();
+    return reply.redirect("/admin#feedback-inbox");
+  });
   fastify.get("/admin", async (req, reply) => reply.type("text/html; charset=utf-8").send(dashboard()));
   fastify.post("/admin/capacity",async(req,reply)=>{if(!validOrigin(req))return reply.code(403).send("Invalid origin");const n=Number(req.body?.limit);if(!Number.isInteger(n)||n<1||n>10)return reply.code(400).send("Invalid limit");maxConcurrentPeople=n;db.maxConcurrentPeople=n;saveDb();return reply.redirect("/admin");});
 
@@ -582,6 +615,7 @@ export function installAuth(fastify) {
     return reply.redirect("/admin");
   });
 }
+
 
 
 
