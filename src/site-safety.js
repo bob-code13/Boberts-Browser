@@ -19,6 +19,17 @@ const regexFor = domain=>new RegExp("(?:^|\\.)"+domain.replaceAll(".","\\.")+"\\
 export const hostnameBlacklist = blockedDomains.map(regexFor);
 let rules=[];
 const normalizeWords = value => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
+// Normalize evasive spellings only for explicit-content detection, leaving normal admin
+// keyword matching and ordinary all-numeric queries unchanged.
+function explicitWords(value) {
+  const substitutions={"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","8":"b","@":"a","$":"s"};
+  let text=value.normalize("NFKD").toLowerCase().replace(/[\p{M}\p{Cf}]/gu,"");
+  text=text.replace(/[@$]/g,c=>substitutions[c]);
+  // Join runs of separated single letters/digits before de-obfuscating them.
+  text=text.replace(/(?<![a-z0-9])(?:[a-z0-9][\s._*\-]+){2,}[a-z0-9](?![a-z0-9])/g,part=>part.replace(/[\s._*\-]+/g,""));
+  text=text.replace(/[a-z0-9]+/g,word=>/[a-z]/.test(word)?word.replace(/[0134578]/g,c=>substitutions[c]):word);
+  return normalizeWords(text);
+}
 export function normalizeRule(type,value,message) {
   if(typeof value!=="string"||value.length>253||typeof message!=="string"||message.length>300)throw Error("Invalid rule or message.");
   let normalized;
@@ -59,7 +70,7 @@ export function configuredNotice(url,input="") {
   if(mentionedHosts.some(h=>explicitDomains.some(d=>matchesDomain(h,d))))return DEFAULT_BLOCK_MESSAGE;
   let pathname=parsed.pathname;
   try { pathname=decodeURIComponent(pathname); } catch {}
-  const checks=[...terms," "+normalizeWords(pathname)+" "];
+  const checks=[...searches,pathname].flatMap(text=>[" "+normalizeWords(text)+" "," "+explicitWords(text)+" "]);
   return explicitTerms.some(term=>checks.some(text=>text.includes(" "+term+" ")))?DEFAULT_BLOCK_MESSAGE:null;
 }
 // Keep the default search provider on its dedicated strict-safe host. Google and Bing
@@ -90,4 +101,5 @@ export async function siteDecision(url,input="") {
   return safe===parsed.href?{blocked:false}:{blocked:false,url:safe};
 }
 export async function siteBlocked(url){return (await siteDecision(url)).blocked;}
+
 
