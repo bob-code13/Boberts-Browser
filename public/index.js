@@ -284,8 +284,9 @@ async function navigateTab(tab, input, addHistory = true) {
       const decision=await response.json();
       if (!tabs.includes(tab) || navigationId !== tab.navigationId) return;
       if(decision.blocked){showBlockedNotice(decision.message||"No Beykert!");return;}
-    }
-  } catch { /* Wisp destination filtering still applies. */ }
+      if(typeof decision.url==="string")url=normalizeDestination(decision.url);
+    }else{showBlockedNotice("Safety check unavailable. Please try again.");return;}
+  } catch { if(tabs.includes(tab)&&navigationId===tab.navigationId)showBlockedNotice("Safety check unavailable. Please try again.");return; }
   if (!tabs.includes(tab) || navigationId !== tab.navigationId) return;
   if (addHistory) recordNavigation(input, url);
   if (addHistory && tab.history[tab.historyIndex] !== url) {
@@ -390,5 +391,6 @@ document.addEventListener("keydown", (event) => {
 });
 // Open directly into the browser shell so tabs and address bar are always visible.
 createTab();
+
 
 
