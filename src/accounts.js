@@ -206,6 +206,34 @@ export function installAuth(fastify) {
     canSignIn: id => {const people=activePeople();return people.has(id)||people.size<maxConcurrentPeople;},
     sessionCookie: cookieFor,
   });
+  fastify.get("/api/community", async (req) => {
+    const user = currentUser(req);
+    return { posts: (db.community || []).slice(-200).reverse().map(p => ({id:p.id, author:p.author, text:p.text, at:p.at, canDelete:user.admin || p.authorId === user.id, reports:user.admin ? p.reports.length : undefined})) };
+  });
+  fastify.post("/api/community", async (req, reply) => {
+    if (!validOrigin(req)) return reply.code(403).send({error:"Invalid origin"});
+    const user = currentUser(req);
+    const body = req.body || {};
+    const posts = db.community ||= [];
+    if (body.action === "delete" || body.action === "report") {
+      const index = posts.findIndex(p => p.id === body.id);
+      if (index < 0) return reply.code(404).send({error:"Post not found"});
+      const post = posts[index];
+      if (body.action === "delete") {
+        if (!user.admin && post.authorId !== user.id) return reply.code(403).send({error:"Not permitted"});
+        posts.splice(index, 1);
+      } else if (!post.reports.includes(user.id)) post.reports.push(user.id);
+    } else {
+      const content = typeof body.text === "string" ? body.text.trim() : "";
+      if (body.image) return reply.code(400).send({error:"No Beykert! Image moderation is not available yet."});
+      if (!content || content.length > 2000) return reply.code(400).send({error:"Enter 1–2000 characters."});
+      if (posts.some(p => p.authorId === user.id && Date.now() - p.at < 10000)) return reply.code(429).send({error:"Wait before posting again."});
+      if (posts.length >= 1000) return reply.code(409).send({error:"Board is full."});
+      posts.push({id:randomBytes(16).toString("hex"), authorId:user.id, author:user.name, text:content, at:Date.now(), reports:[]});
+    }
+    saveDb();
+    return {ok:true};
+  });
   fastify.get("/login", async (req, reply) => {
     if (authenticated(req)) return reply.redirect("/");
     return reply.type("text/html; charset=utf-8").send(loginPage(configured ? "" : "Administrator login is not configured yet."));
