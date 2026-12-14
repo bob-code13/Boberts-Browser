@@ -49,7 +49,7 @@ if(!document.body.classList.contains("bb-login")){
  }
  const buttons=new WeakMap();
  function showError(anchor,context=pageContext){
-  if(!anchor)return;
+  if(!anchor||!anchor.textContent.trim())return;
   let item=buttons.get(anchor);
   if(item){item.snapshot=anchor.textContent;return;}
   const b=document.createElement("button");b.type="button";b.className="bb-report-error";b.textContent="Report Error";b.onclick=()=>openReport("error",context);
@@ -68,7 +68,7 @@ if(kind==="Settings"){const label=document.createElement("label");label.textCont
 else if(kind==="Notifications"){const data=window.bobertUnread;const p=document.createElement("p");p.textContent=data?data.total+" unread private messages":"Notifications are loading.";panel.append(p);for(const m of (data?.latest||[]).slice().reverse()){const a=document.createElement("a");a.href="/messages.html?peer="+encodeURIComponent(m.from);a.textContent="Message from "+m.name;panel.append(a)}}
 else{for(const [name,url] of [["Browser","/"],["Apps","/apps.html"],["Messages","/messages.html"],["Calls","/calls.html"],["BobertGPT","/bobertgpt.html"]]){const a=document.createElement("a");a.href=url;a.textContent=name;panel.append(a)}}
 panel.append(button("Close",()=>panel.close()));if(!panel.open)panel.showModal()}
-const notify=button("Notifications",()=>show("Notifications")),settings=button("Settings",()=>location.href="/settings.html");const host=document.querySelector("#profile-menu");if(host){tools.classList.add("bb-profile-tools");tools.append(notify,settings,button("User Feedback",()=>window.bbReports?.open("feedback")),button("Report Error",()=>window.bbReports?.open("error")));host.insertBefore(tools,host.querySelector('form[action="/logout"]'));document.body.append(panel);}else{panel.remove();}
+const notify=button("Notifications",()=>show("Notifications")),settings=button("Settings",()=>location.href="/settings.html");const host=document.querySelector("#profile-menu");if(host){tools.classList.add("bb-profile-tools");tools.append(notify,settings,button("User Feedback",()=>window.bbReports?.open("feedback")));host.insertBefore(tools,host.querySelector('form[action="/logout"]'));document.body.append(panel);}else{panel.remove();}
 function updateUnread(){const n=window.bobertUnread?.total||0;notify.textContent=n?"Notifications ("+n+")":"Notifications"}window.addEventListener("bobert-unread",updateUnread);updateUnread();
 document.addEventListener("keydown",e=>{if(document.body.matches(".in-call,.direct,.finished,.call-only")||document.querySelector("#group-frame:not([hidden])")||!e.altKey||!e.shiftKey||e.ctrlKey||e.metaKey||e.target.closest("input,textarea,select,[contenteditable]"))return;const url={a:"/apps.html",m:"/messages.html",c:"/calls.html"}[e.key.toLowerCase()];if(url){e.preventDefault();location.href=url}});
 })();
