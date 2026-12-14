@@ -2,9 +2,10 @@ import { createHmac, timingSafeEqual, randomBytes, scryptSync } from "node:crypt
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { moderateImage, IMAGE_BODY_LIMIT, BLOCKED } from "./image-moderation.js";
+import { normalizeRule, setSiteRules, siteDecision, DEFAULT_BLOCK_MESSAGE } from "./site-safety.js";
 import { installFaceAuth } from "./face-auth.js";
 
-const ADMIN_EMAIL = "rilanjia0001@mymail.lausd.net";
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "rilanjia0001@mymail.lausd.net").trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const configured = ADMIN_PASSWORD.length >= 12 && SESSION_SECRET.length >= 32;
@@ -24,6 +25,8 @@ try {
   if (error.code !== "ENOENT") throw error;
 }
 if (!Array.isArray(db.activity)) db.activity = [];
+if (!Array.isArray(db.siteRules)) db.siteRules = [];
+setSiteRules(db.siteRules);
 if(Number.isInteger(db.maxConcurrentPeople)&&db.maxConcurrentPeople>=1&&db.maxConcurrentPeople<=10)maxConcurrentPeople=db.maxConcurrentPeople;
 function saveDb() {
   mkdirSync(dirname(dataFile), { recursive: true });
@@ -107,15 +110,16 @@ function isOnline(id) {
 }
 function dashboard(message = "") {
   const rows = db.users.map((u) => `<tr><td><button type="button" class="user-history" data-user-id="${u.id}" data-user-name="${escapeHtml(u.name)}">${escapeHtml(u.name)}</button></td><td>${escapeHtml(u.email)}</td><td><span class="status" data-user-id="${u.id}"><span class="status-dot ${isOnline(u.id) ? "online" : ""}"></span><span class="status-text">${isOnline(u.id) ? "Online" : "Offline"}</span></span></td><td class="usage-hours" data-user-id="${u.id}">${((db.usage[u.id]?.seconds || 0) / 3600).toFixed(2)} hours</td><td><form method="post" action="/admin/delete" onsubmit="return confirm('Delete this account?')"><input type="hidden" name="id" value="${u.id}"><button class="danger">Delete</button></form><button type="button" class="danger reset-trigger" data-reset-id="${u.id}" data-reset-name="${escapeHtml(u.name)}">Reset password</button></td></tr>`).join("");
+  const siteRows = db.siteRules.map(rule=>`<div class="site-rule-row"><form method="post" action="/admin/site-rules"><input type="hidden" name="type" value="${escapeHtml(rule.type)}"><input type="hidden" name="value" value="${escapeHtml(rule.value)}"><div class="rule-label"><strong>${escapeHtml(rule.value)}</strong><small>${rule.type==="domain"?"Website":"Keyword"}</small></div><label>Message<input name="message" maxlength="300" value="${escapeHtml(rule.message)}" required></label><button type="submit">Save</button></form><form method="post" action="/admin/site-rules" onsubmit="return confirm('Remove this block rule?')"><input type="hidden" name="type" value="${escapeHtml(rule.type)}"><input type="hidden" name="value" value="${escapeHtml(rule.value)}"><input type="hidden" name="action" value="delete"><button type="submit" class="danger">Remove</button></form></div>`).join("");
   const adminHours = ((db.usage.admin?.seconds || 0) / 3600).toFixed(2);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Dashboard — Bobert's Browser</title><link rel="icon" type="image/png" href="/boberts-logo.png?v=2"><link rel="stylesheet" href="/bobert.css?v=2"><script src="/design-system.js?v=4" defer></script></head><body class="bb-admin"><main><header><h1><img class="logo" src="/boberts-logo.png" alt="">Admin Dashboard</h1><div class="admin-actions"><a class="button secondary" href="/">Back to Browser</a><button type="button" id="add-user">＋ Add user</button></div></header><p>Monitor account activity and manage access to Bobert's Browser.</p>${message ? '<p class="message">' + escapeHtml(message) + '</p>' : ''}
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Dashboard — Bobert's Browser</title><link rel="icon" type="image/png" href="/boberts-logo.png?v=2"><link rel="stylesheet" href="/bobert.css?v=2"><link rel="stylesheet" href="/ui-refresh.css?v=1"><script src="/design-system.js?v=4" defer></script></head><body class="bb-admin"><main><header><h1><img class="logo" src="/boberts-logo.png" alt="">Admin Dashboard</h1><div class="admin-actions"><a class="button secondary" href="/">Back to Browser</a><button type="button" id="add-user">＋ Add user</button></div></header><p>Monitor account activity and manage access to Bobert's Browser.</p>${message ? '<p class="message">' + escapeHtml(message) + '</p>' : ''}
 <div class="summary-grid" aria-label="Browser usage overview">
   <div class="metric"><span class="metric-label">People online</span><div class="metric-value" id="online-count">${activePeople().size} / ${maxConcurrentPeople}</div><span class="metric-note">Maximum ${maxConcurrentPeople} active accounts</span></div>
   <div class="metric"><span class="metric-label">Your usage</span><div class="metric-value" id="admin-usage">${adminHours} hours</div><span class="metric-note">Admin browsing time</span></div>
   <div class="metric"><span class="metric-label">Registered accounts</span><div class="metric-value">${db.users.length}</div><span class="metric-note">People with browser access</span></div>
 </div>
 <section><div class="section-heading"><h2>Accounts</h2><span class="metric-note">Automatically updates every 30 seconds</span></div><input id="account-search" type="search" placeholder="Search accounts by name or email" aria-label="Search accounts"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Usage</th><th>Action</th></tr></thead><tbody>${rows || '<tr><td colspan="5">No accounts yet.</td></tr>'}</tbody></table></section>
-<section><h2>Capacity</h2><form method="post" action="/admin/capacity"><label>Concurrent accounts (1–10)<input type="number" name="limit" min="1" max="10" value="${maxConcurrentPeople}" required></label><button>Save limit</button></form><p>Server process memory: ${Math.round(process.memoryUsage().rss/1048576)} MB</p></section><dialog id="history-dialog" class="history-dialog"><button type="button" class="close-history" id="history-close">Close</button><h2 id="history-title">Account history</h2><p>Searches entered in the browser and websites opened through its navigation controls. In-page clicks and searches inside external websites may not appear.</p><table><thead><tr><th>Time</th><th>Type</th><th>Search or website</th></tr></thead><tbody id="history-body"></tbody></table></dialog><dialog id="reset-dialog" class="reset-dialog"><h2>Reset password</h2><p id="reset-name"></p><form method="post" action="/admin/reset-password"><input type="hidden" id="reset-id" name="id"><label for="reset-new-password">New password (8–256 characters)</label><input id="reset-new-password" type="password" name="password" minlength="8" maxlength="256" autocomplete="new-password" required><button type="submit">Save password</button><button type="button" class="cancel" id="reset-cancel">Cancel</button></form></dialog><dialog id="add-account-dialog" class="reset-dialog"><h2>Add an account</h2><form action="/admin/add" method="post"><label for="name">Full name</label><input id="name" name="name" maxlength="80" required><label for="email">Email</label><input id="email" type="email" name="email" maxlength="200" required><label for="password">Password (8+ characters)</label><input id="password" type="password" name="password" minlength="8" maxlength="256" autocomplete="new-password" required><button type="submit">Create account</button><button type="button" class="cancel" id="add-cancel">Cancel</button></form></dialog></main><script>
+<section id="site-rules"><div class="section-heading"><h2>Website &amp; keyword restrictions</h2><span class="metric-note">${db.siteRules.length} custom rules</span></div><p>Block a domain and its subdomains, or a keyword/phrase entered in the browser search bar. Choose the notice shown when a rule matches.</p><form class="site-rule-add" method="post" action="/admin/site-rules"><label>Rule type<select name="type"><option value="domain">Website</option><option value="keyword">Keyword / phrase</option></select></label><label>Website or keyword<input name="value" maxlength="253" placeholder="example.org or a phrase" required></label><label>Blocked message<input name="message" maxlength="300" value="${DEFAULT_BLOCK_MESSAGE}" required></label><button type="submit">Add rule</button></form><div class="site-rule-list">${siteRows || '<p>No custom restrictions yet.</p>'}</div><p class="metric-note">Existing family DNS filtering stays enabled. Keyword notices apply to Bobert’s address/search bar, not every search inside an external website.</p></section><section><h2>Capacity</h2><form method="post" action="/admin/capacity"><label>Concurrent accounts (1–10)<input type="number" name="limit" min="1" max="10" value="${maxConcurrentPeople}" required></label><button>Save limit</button></form><p>Server process memory: ${Math.round(process.memoryUsage().rss/1048576)} MB</p></section><dialog id="history-dialog" class="history-dialog"><button type="button" class="close-history" id="history-close">Close</button><h2 id="history-title">Account history</h2><p>Searches entered in the browser and websites opened through its navigation controls. In-page clicks and searches inside external websites may not appear.</p><table><thead><tr><th>Time</th><th>Type</th><th>Search or website</th></tr></thead><tbody id="history-body"></tbody></table></dialog><dialog id="reset-dialog" class="reset-dialog"><h2>Reset password</h2><p id="reset-name"></p><form method="post" action="/admin/reset-password"><input type="hidden" id="reset-id" name="id"><label for="reset-new-password">New password (8–256 characters)</label><input id="reset-new-password" type="password" name="password" minlength="8" maxlength="256" autocomplete="new-password" required><button type="submit">Save password</button><button type="button" class="cancel" id="reset-cancel">Cancel</button></form></dialog><dialog id="add-account-dialog" class="reset-dialog"><h2>Add an account</h2><form action="/admin/add" method="post"><label for="name">Full name</label><input id="name" name="name" maxlength="80" required><label for="email">Email</label><input id="email" type="email" name="email" maxlength="200" required><label for="password">Password (8+ characters)</label><input id="password" type="password" name="password" minlength="8" maxlength="256" autocomplete="new-password" required><button type="submit">Create account</button><button type="button" class="cancel" id="add-cancel">Cancel</button></form></dialog></main><script>
   const addDialog=document.getElementById("add-account-dialog");document.getElementById("add-user").onclick=()=>addDialog.showModal();document.getElementById("add-cancel").onclick=()=>addDialog.close();document.getElementById("account-search").oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll(".bb-admin main section tbody tr").forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(q)});};
   const historyDialog = document.getElementById("history-dialog");
   document.getElementById("history-close").addEventListener("click", () => historyDialog.close());
@@ -208,7 +212,6 @@ export function installAuth(fastify) {
     sessionCookie: cookieFor,
   });
   const boardCategories = ["General", "Announcements", "Questions", "Ideas"];
-  const reactions = ["👍", "❤️", "😂"];
   const imageAttempts = new Map();
   const imageInFlight = new Set();
   async function acceptImage(user, value) {
@@ -221,7 +224,7 @@ export function installAuth(fastify) {
   function imageCapacity(image) {
     return !image || [db.community, db.messages, db.groupMessages].flatMap(x=>x||[]).reduce((n,m)=>n+(m.image?.length||0),0)+image.length <= 12*1024*1024;
   }
-  function publicMessage(m) { const {image,...rest}=m; return {...rest, ...(image ? {image:true}: {})}; }
+  function publicMessage(m) { const {image,reactions,...rest}=m; return {...rest, ...(image ? {image:true}: {})}; }
   const moderator = req => currentUser(req).admin && activeSessions.get(sessionNonce(req))?.method !== "face";
   fastify.get("/api/attachment/:id", async (req,reply) => {
     const me=currentUser(req).id, id=req.params.id;
@@ -238,8 +241,7 @@ export function installAuth(fastify) {
       id:p.id, author:p.author, text:p.text, at:p.at, category:p.category||"General", pinned:!!p.pinned,
       image:!!p.image, canDelete:admin||p.authorId===user.id, reported:!!p.reports?.includes(user.id),
       reports:admin?(p.reports||[]).length:undefined,
-      comments:(p.comments||[]).map(c=>({id:c.id,author:c.author,text:c.text,at:c.at,canDelete:admin||c.authorId===user.id})),
-      reactions:reactions.map(emoji=>({emoji,count:(p.reactions||[]).filter(r=>r.emoji===emoji).length,own:(p.reactions||[]).some(r=>r.emoji===emoji&&r.from===user.id)}))
+      comments:(p.comments||[]).map(c=>({id:c.id,author:c.author,text:c.text,at:c.at,canDelete:admin||c.authorId===user.id}))
     }))};
   });
   fastify.post("/api/community", {bodyLimit:IMAGE_BODY_LIMIT}, async (req,reply) => {
@@ -253,7 +255,7 @@ export function installAuth(fastify) {
       if (!currentUser(req)) return reply.code(401).send({error:"Authentication required"});
       if (posts.length>=1000||!imageCapacity(image)) return reply.code(409).send({error:"Board storage is full."});
       if (posts.some(p=>p.authorId===user.id&&Date.now()-p.at<10000)) return reply.code(429).send({error:"Wait before posting again."});
-      posts.push({id:randomBytes(16).toString("hex"),authorId:user.id,author:user.name,text:content,category:body.category||"General",at:Date.now(),reports:[],comments:[],reactions:[],...(image?{image}:{})});
+      posts.push({id:randomBytes(16).toString("hex"),authorId:user.id,author:user.name,text:content,category:body.category||"General",at:Date.now(),reports:[],comments:[],...(image?{image}:{})});
     } else {
       const index=posts.findIndex(p=>p.id===body.id), post=posts[index];
       if (!post) return reply.code(404).send({error:"Post not found"});
@@ -274,10 +276,6 @@ export function installAuth(fastify) {
         const comment=(post.comments||[]).find(c=>c.id===body.commentId);
         if (!comment||(!admin&&comment.authorId!==user.id)) return reply.code(403).send({error:"Not permitted"});
         post.comments=post.comments.filter(c=>c!==comment);
-      } else if (action==="react"&&reactions.includes(body.emoji)) {
-        post.reactions||=[]; const old=post.reactions.find(r=>r.from===user.id&&r.emoji===body.emoji);
-        post.reactions=post.reactions.filter(r=>r.from!==user.id||r.emoji!==body.emoji);
-        if (!old) post.reactions.push({from:user.id,emoji:body.emoji});
       } else return reply.code(400).send({error:"Invalid action"});
     }
     saveDb();return {ok:true};
@@ -368,6 +366,23 @@ export function installAuth(fastify) {
     adminHours: (db.usage.admin?.seconds || 0) / 3600,
     onlineCount: activePeople().size, limit:maxConcurrentPeople, rssMB:Math.round(process.memoryUsage().rss/1048576)
   }));
+  fastify.post("/api/site-check", {bodyLimit:16384}, async (req,reply) => {
+    if (!validOrigin(req)) return reply.code(403).send({error:"Invalid origin"});
+    if (typeof req.body?.url !== "string" || req.body.url.length > 4096 || (req.body.input!==undefined&&(typeof req.body.input!=="string"||req.body.input.length>4096))) return reply.code(400).send({error:"Invalid URL"});
+    try { return await siteDecision(req.body.url,req.body.input); } catch { return reply.code(400).send({error:"Invalid URL"}); }
+  });
+  fastify.post("/admin/site-rules", async (req,reply) => {
+    if (!validOrigin(req)||!moderator(req)) return reply.code(403).send("Administrator only");
+    const body=req.body||{};
+    let rule;
+    try {rule=normalizeRule(body.type,body.value,body.message??DEFAULT_BLOCK_MESSAGE);}catch(error){return reply.code(400).type("text/html").send(dashboard("Invalid restriction. Enter a valid domain or keyword and message."));}
+    const index=db.siteRules.findIndex(r=>r.type===rule.type&&r.value===rule.value);
+    if(body.action==="delete"){if(index>=0)db.siteRules.splice(index,1);}
+    else if(index>=0)db.siteRules[index]=rule;
+    else {if(db.siteRules.length>=250)return reply.code(409).type("text/html").send(dashboard("Maximum 250 custom rules."));db.siteRules.push(rule);}
+    saveDb();setSiteRules(db.siteRules);
+    return reply.redirect("/admin#site-rules");
+  });
   fastify.get("/admin", async (req, reply) => reply.type("text/html; charset=utf-8").send(dashboard()));
   fastify.post("/admin/capacity",async(req,reply)=>{if(!validOrigin(req))return reply.code(403).send("Invalid origin");const n=Number(req.body?.limit);if(!Number.isInteger(n)||n<1||n>10)return reply.code(400).send("Invalid limit");maxConcurrentPeople=n;db.maxConcurrentPeople=n;saveDb();return reply.redirect("/admin");});
 
@@ -437,7 +452,6 @@ export function installAuth(fastify) {
     const m=q.group?(db.groupMessages||[]).find(m=>m.id===q.id&&m.group===q.group&&groups().some(g=>g.id===q.group&&g.members.includes(me))):(db.messages||[]).find(m=>m.id===q.id&&(m.from===me||m.to===me));
     if(!m)return reply.code(404).send({error:"Message unavailable"});
     if(q.action==="edit"){if(m.from!==me)return reply.code(403).send({error:"Not your message"});const t=typeof q.text==="string"?q.text.trim():"";if(!t||t.length>2000)return reply.code(400).send({error:"Invalid text"});m.text=t;m.editedAt=Date.now();}
-    else if(q.action==="react"){if(!["👍","❤️","😂","😮","😢"].includes(q.emoji))return reply.code(400).send({error:"Invalid reaction"});m.reactions=Array.isArray(m.reactions)?m.reactions:[];const old=m.reactions.find(x=>x.from===me);m.reactions=m.reactions.filter(x=>x.from!==me);if(old?.emoji!==q.emoji)m.reactions.push({from:me,emoji:q.emoji});}
     else return reply.code(400).send({error:"Invalid action"});
     saveDb();return {ok:true};
   });
@@ -485,4 +499,5 @@ export function installAuth(fastify) {
     return reply.redirect("/admin");
   });
 }
+
 
