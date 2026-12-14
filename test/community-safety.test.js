@@ -51,6 +51,14 @@ test("custom rules update live and honor word/domain boundaries",()=>{
 test("default explicit-intent filtering works without admin rules",()=>{
   setSiteRules([]);
   assert.equal(configuredNotice("https://search.invalid/?q=porn"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=P0rn"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=p.0.r.n"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=p+o+r+n"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=p%EF%BD%8Frn"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/","P0rn"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=p%E2%80%8Born"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=popcorn"),null);
+  assert.equal(configuredNotice("https://search.invalid/?q=2026"),null);
   assert.equal(configuredNotice("https://search.invalid/?q=NUDE+PHOTOS"),"No Beykert!");
   assert.equal(configuredNotice("https://search.invalid/?q=sexual+health"),null);
   assert.equal(configuredNotice("https://search.invalid/?q=biology"),null);
@@ -69,3 +77,4 @@ test("safe search destinations override unsafe settings",()=>{
  assert.equal(safeSearchURL("https://example.org/path?a=1"),"https://example.org/path?a=1");
  assert.equal(safeSearchURL(duck.href),duck.href);
 });
+
