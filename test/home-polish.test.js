@@ -35,3 +35,15 @@ test("original account and profile button styles are not overridden by homepage 
   assert.match(row,/class="danger reset-trigger"/);
   assert.ok(row.indexOf(">Delete<")<row.indexOf(">Reset password<"));
 });
+
+test("account actions stay on one row without changing button appearance",()=>{
+  const css=read("public/bobert.css");
+  const row=css.match(/\.account-row-actions\{([^}]+)\}/)[1];
+  assert.match(row,/flex-wrap:nowrap/);
+  assert.match(row,/width:max-content/);
+  const btn=css.match(/\.account-row-actions button\{([^}]+)\}/)[1];
+  assert.doesNotMatch(btn,/background:|color:|padding:|font:|border-radius:/);
+  assert.match(css,/\.account-table-scroll\{[^}]*overflow-x:auto/);
+  assert.match(css,/#accounts-table :is\(th,td\):nth-child\(4\)\{white-space:nowrap/);
+  assert.match(read("src/accounts.js"),/class="account-table-scroll" role="region" aria-label="Accounts table" tabindex="0"/);
+});
