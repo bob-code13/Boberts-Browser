@@ -747,29 +747,10 @@ body.bb-admin .feedback-author{font-size:12px;overflow-wrap:anywhere;margin:6px 
 body.bb-admin .feedback-description{color:var(--bb-text);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 body.bb-admin .feedback-item form{display:flex;gap:8px;flex-wrap:wrap}
 
-/* Account actions are compact, spaced and visually secondary. */
+/* Original account button styling, with spacing to prevent touching controls. */
 body.bb-admin .account-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 body.bb-admin .account-row-actions form{display:flex;margin:0}
-body.bb-admin .account-row-actions button{min-height:34px;white-space:nowrap;padding:7px 10px;margin:0;border-radius:7px;font-size:12px;line-height:1.35;background:var(--bb-bg);color:var(--bb-soft-text);border:1px solid var(--bb-border)}
-body.bb-admin .account-row-actions button:hover{background:var(--bb-soft)}
-body.bb-admin .account-row-actions button.danger.account-delete{background:transparent;color:#b3261e;border-color:transparent}
-body.bb-admin .account-row-actions button.danger.account-delete:hover{background:#fce8e6;border-color:#fce8e6}
-html[data-bb-theme=dark] body.bb-admin .account-row-actions button.danger.account-delete{color:var(--bb-error);background:transparent}
-html[data-bb-theme=dark] body.bb-admin .account-row-actions button.danger.account-delete:hover{background:#462a30;border-color:#462a30}
-body.bb-admin .account-row-actions button:focus-visible{outline:2px solid var(--bb-action);outline-offset:2px}
-
-/* Profile is a menu, rather than a stack of large action buttons. */
-body.bb-browser .profile-menu{width:252px;max-width:calc(100vw - 24px);padding:12px}
-body.bb-browser .profile-menu :is(#profile-name,#profile-email,#profile-hours){display:block;padding-inline:8px}
-body.bb-browser .profile-menu #profile-name{margin-bottom:4px}
-body.bb-browser .profile-menu #profile-hours{padding-bottom:12px;border-bottom:1px solid var(--bb-border);margin-bottom:5px}
-body.bb-browser .profile-menu .bb-profile-tools{gap:2px;margin:0}
-body.bb-browser .profile-menu :is(a,button,#admin-link:not([hidden]),.bobertgpt-menu-link){display:flex;align-items:center;justify-content:flex-start;gap:8px;box-sizing:border-box;width:100%;min-height:36px;padding:8px 10px;margin:2px 0;border:1px solid transparent;border-radius:7px;box-shadow:none;background:transparent;color:var(--bb-text);text-align:left;font:500 13px var(--bb-font);transform:none}
-body.bb-browser .profile-menu :is(a,button,#admin-link:not([hidden]),.bobertgpt-menu-link):hover{background:var(--bb-soft);border-color:transparent;box-shadow:none;transform:none}
-body.bb-browser .profile-menu .bobertgpt-menu-link svg{width:16px;height:16px}
-body.bb-browser .profile-menu form{border-top:1px solid var(--bb-border);margin-top:5px;padding-top:5px}
-body.bb-browser .profile-menu form button{color:#a12626}
-html[data-bb-theme=dark] body.bb-browser .profile-menu form button{color:#ffb4b8}
+body.bb-admin .account-row-actions button{white-space:nowrap;margin:0}
 
 /* Homepage-only dark treatment; other apps retain their existing palette. */
 html[data-bb-theme=dark] body.bb-browser{
@@ -793,13 +774,9 @@ html[data-bb-theme=dark] body.bb-browser .tab-strip{background:var(--bb-home-str
 html[data-bb-theme=dark] body.bb-browser .browser-tab[aria-selected=true]{background:var(--bb-home-chrome);color:var(--bb-home-ink);border-color:#3b424d}
 html[data-bb-theme=dark] body.bb-browser .browser-tab[aria-selected=false]{color:var(--bb-home-muted)}
 html[data-bb-theme=dark] body.bb-browser :is(.chrome-button,.tab-close){color:var(--bb-home-muted)}
-html[data-bb-theme=dark] body.bb-browser .navigation-bar>.chrome-button:not(:disabled){background:var(--bb-home-control);color:var(--bb-home-ink)}
-html[data-bb-theme=dark] body.bb-browser .navigation-bar>.chrome-button:not(:disabled):hover{background:var(--bb-home-hover);color:var(--bb-home-ink)}
 html[data-bb-theme=dark] body.bb-browser :is(.search-box,.tab-address-form){background:var(--bb-home-control);border-color:var(--bb-home-line);color:var(--bb-home-ink)}
 html[data-bb-theme=dark] body.bb-browser :is(#sj-address,#tab-address,.tab-home-input){color:var(--bb-home-ink)}
 html[data-bb-theme=dark] body.bb-browser :is(#sj-address,#tab-address,.tab-home-input)::placeholder{color:var(--bb-home-muted)}
-html[data-bb-theme=dark] body.bb-browser .tab-address-form button{background:transparent;color:#c8dcff;border-left:1px solid var(--bb-home-line)}
-html[data-bb-theme=dark] body.bb-browser .tab-address-form button:hover{background:var(--bb-home-hover)}
 html[data-bb-theme=dark] body.bb-browser :is(.hero,.tab-home-inner){width:min(100%,660px);margin-top:clamp(48px,9vh,100px)}
 html[data-bb-theme=dark] body.bb-browser :is(.hero,.tab-home-inner) .wordmark{margin:0 auto 22px;width:min(100%,620px)}
 html[data-bb-theme=dark] body.bb-browser .glossy-wordmark{max-height:168px}
@@ -807,8 +784,4 @@ html[data-bb-theme=dark] body.bb-browser :is(.hero,.tab-home-inner) .search-box{
 html[data-bb-theme=dark] body.bb-browser :is(.site-footer,.tab-home-footer){background:var(--bb-home-canvas);border-color:#353c46;color:var(--bb-home-muted)}
 html[data-bb-theme=dark] body.bb-browser :is(.site-footer a,.tab-home-footer a){color:var(--bb-home-muted)}
 html[data-bb-theme=dark] body.bb-browser :is(.profile-menu,.bookmarks-panel){background:var(--bb-home-chrome);color:var(--bb-home-ink);border-color:var(--bb-home-line)}
-html[data-bb-theme=dark] body.bb-browser .profile-menu :is(a,button,#admin-link:not([hidden]),.bobertgpt-menu-link){color:var(--bb-home-ink)}
-html[data-bb-theme=dark] body.bb-browser .profile-menu :is(a,button,#admin-link:not([hidden]),.bobertgpt-menu-link):hover{background:var(--bb-home-hover);color:var(--bb-home-ink)}
-html[data-bb-theme=dark] body.bb-browser .profile-menu form button{color:#ffb4b8}
-body.bb-browser #profile-menu form button{color:#a12626}
-html[data-bb-theme=dark] body.bb-browser #profile-menu form button{color:#ffb4b8}
+
