@@ -22,3 +22,16 @@ test("home dark palette stays scoped and provides readable foregrounds",()=>{
   }
   assert.doesNotMatch(home,/body\.bb-(?:admin|gpt|messages|community|settings|calls)\b/);
 });
+
+test("original account and profile button styles are not overridden by homepage polish",()=>{
+  const css=read("public/bobert.css");
+  const tail=css.split("/* Original account button styling,")[1];
+  assert.ok(tail);
+  assert.doesNotMatch(tail,/\.account-row-actions button\{[^}]*background:/);
+  assert.doesNotMatch(tail,/\.profile-menu :is\(a,button/);
+  assert.doesNotMatch(tail,/\.navigation-bar>\.chrome-button:not\(:disabled\)/);
+  const row=read("src/accounts.js").match(/<div class="account-row-actions">.*?<\/div>/)[0];
+  assert.match(row,/<button class="danger" type="submit">Delete<\/button>/);
+  assert.match(row,/class="danger reset-trigger"/);
+  assert.ok(row.indexOf(">Delete<")<row.indexOf(">Reset password<"));
+});
