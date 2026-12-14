@@ -87,3 +87,20 @@ dialog.blocked-notice::backdrop{background:#10182799}
 dialog.blocked-notice h2{margin:0 0 12px;font-size:21px}
 dialog.blocked-notice p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 dialog.blocked-notice button{display:block;margin-left:auto;background:#2456a6;color:white;border:0;border-radius:10px;padding:10px 16px;font:600 14px var(--bb-font);cursor:pointer}
+
+
+/* Keep the bulletin focused on the feed; creation is a separate dialog. */
+body.bb-community .community-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+body.bb-community .add-post-button{flex:none;background:#2456a6;color:white;border:1px solid transparent;border-radius:10px;padding:10px 15px;font-weight:600}
+body.bb-community .add-post-button:hover{background:#194889}
+body.bb-community .feed-heading{margin:0 0 12px}
+body.bb-community .post-dialog{width:min(560px,calc(100% - 28px));max-height:calc(100dvh - 32px);overflow:auto;padding:0;background:var(--bb-bg);color:var(--bb-text);border:1px solid var(--bb-border);border-radius:18px;box-shadow:0 16px 60px #0004}
+body.bb-community .post-dialog::backdrop{background:#10182788}
+body.bb-community .post-dialog-heading{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--bb-border)}
+body.bb-community .post-dialog-heading h2{font-size:20px;margin:0}
+body.bb-community #post-cancel{font-size:22px;line-height:1;padding:7px 10px;border:0;background:transparent;color:var(--bb-text)}
+body.bb-community .post-dialog .community-composer{border:0;border-radius:0;box-shadow:none;margin:0}
+body.bb-community .post-dialog textarea{border-radius:0;min-height:145px}
+body.bb-community #post-status{margin:0;padding:8px 16px;color:var(--bb-text);font-size:13px}
+body.bb-community #post-status:empty{display:none}
+@media(max-width:480px){body.bb-community .community-heading{align-items:flex-start;gap:8px}.community-heading h1{font-size:24px}body.bb-community .add-post-button{padding:9px 10px;font-size:13px}}
