@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { installAuth, authenticated } from "./accounts.js";
+import { installAuth, trackSessionSocket } from "./accounts.js";
 import { familyDns, hostnameBlacklist } from "./site-safety.js";
 import { installBobertGPT } from "./bobertgpt.js";
 import { createRequire } from "node:module";
@@ -36,7 +36,7 @@ const fastify = Fastify({
 				handler(req, res);
 			})
 			.on("upgrade", (req, socket, head) => {
-				if (req.url.split("?")[0] === "/wisp/" && authenticated(req)) wisp.routeRequest(req, socket, head);
+				if (req.url.split("?")[0] === "/wisp/" && trackSessionSocket(req, socket)) wisp.routeRequest(req, socket, head);
 				else socket.end();
 			});
 	},
@@ -104,5 +104,6 @@ fastify.listen({
 	port: port,
 	host: "0.0.0.0",
 });
+
 
 

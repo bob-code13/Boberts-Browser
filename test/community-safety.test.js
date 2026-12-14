@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {moderateImage} from "../src/image-moderation.js";
-import {blockedHostname,hostnameBlacklist,siteBlocked,normalizeRule,setSiteRules,configuredNotice} from "../src/site-safety.js";
+import {blockedHostname,hostnameBlacklist,siteBlocked,normalizeRule,setSiteRules,configuredNotice,safeSearchURL} from "../src/site-safety.js";
 const jpeg="data:image/jpeg;base64,/9j/2Q==";
 const env={CONTENT_SAFETY_ENDPOINT:"https://test.cognitiveservices.azure.com",CONTENT_SAFETY_KEY:"test"};
 const scores=["Hate","SelfHarm","Sexual","Violence"].map(category=>({category,severity:0}));
@@ -46,3 +46,35 @@ test("custom rules update live and honor word/domain boundaries",()=>{
   assert.equal(blockedHostname("example.org"),false);
   assert.equal(blockedHostname("example.com"),true);
 });
+
+
+test("default explicit-intent filtering works without admin rules",()=>{
+  setSiteRules([]);
+  assert.equal(configuredNotice("https://search.invalid/?q=porn"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=P0rn"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=p.0.r.n"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=p+o+r+n"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=p%EF%BD%8Frn"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/","P0rn"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=p%E2%80%8Born"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=popcorn"),null);
+  assert.equal(configuredNotice("https://search.invalid/?q=2026"),null);
+  assert.equal(configuredNotice("https://search.invalid/?q=NUDE+PHOTOS"),"No Beykert!");
+  assert.equal(configuredNotice("https://search.invalid/?q=sexual+health"),null);
+  assert.equal(configuredNotice("https://search.invalid/?q=biology"),null);
+  assert.equal(configuredNotice("https://search.invalid/porn"),"No Beykert!");
+  assert.equal(blockedHostname("sub.pornhub.com"),true);
+  assert.equal(blockedHostname("notpornhub.com"),false);
+});
+
+test("safe search destinations override unsafe settings",()=>{
+ const duck=new URL(safeSearchURL("https://duckduckgo.com/?q=biology&kp=-2"));
+ assert.equal(duck.hostname,"safe.duckduckgo.com");assert.equal(duck.searchParams.get("kp"),"1");
+ const google=new URL(safeSearchURL("https://www.google.com/search?q=biology&safe=off"));
+ assert.equal(google.searchParams.get("safe"),"active");
+ const bing=new URL(safeSearchURL("https://www.bing.com/search?q=biology"));
+ assert.equal(bing.searchParams.get("adlt"),"strict");
+ assert.equal(safeSearchURL("https://example.org/path?a=1"),"https://example.org/path?a=1");
+ assert.equal(safeSearchURL(duck.href),duck.href);
+});
+

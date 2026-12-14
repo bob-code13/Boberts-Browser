@@ -29,7 +29,18 @@ h1{color:#142f51}
 .creator p{color:#5a6e82}
 footer{color:#6d7f91}
 footer a{color:#1766b4}
+
+/* Respect the appearance selected in Bobert's settings. */
+html[data-bb-theme=dark]{color-scheme:dark}
+html[data-bb-theme=dark] body{background:#111820;color:#edf2f8}
+html[data-bb-theme=dark] :is(.brand,h1,.card h2,.notice h2,.creator h2){color:#edf2f8}
+html[data-bb-theme=dark] :is(.lead,.card p,.notice p,.creator p,footer){color:#b6c4d3}
+html[data-bb-theme=dark] :is(.card,.notice,.creator){background:#19232e;border-color:#39495b;box-shadow:none}
+html[data-bb-theme=dark] :is(.back,.badge){background:#263443;border-color:#39495b;color:#dbe7fa}
+html[data-bb-theme=dark] :is(.eyebrow,.link,footer a,.creator .overline){color:#9bbfff}
+html[data-bb-theme=dark] :is(.back,.link):hover{color:white}
 </style>
+<script>(()=>{const media=matchMedia("(prefers-color-scheme: dark)");function apply(){let pref="auto";try{pref=localStorage.getItem("bb-theme")||"auto"}catch{}document.documentElement.dataset.bbTheme=pref==="auto"?(media.matches?"dark":"light"):pref}apply();media.addEventListener("change",apply);window.addEventListener("storage",apply)})();</script>
 </head>
 <body><div class="container">
 <nav class="top" aria-label="Page navigation"><a class="brand" href="/"><img src="/boberts-logo.png" alt=""> <span>Bobert's Browser</span></a><a class="back" href="/">← Back to Browser</a></nav>
@@ -46,3 +57,4 @@ footer a{color:#1766b4}
 </main>
 <footer>© 2026 Bobert's Browser<br>Powered by open-source software. All original authors retain their respective rights.</footer>
 </div></body></html>
+
