@@ -12,7 +12,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function getHuman(){
  if(!humanReady)humanReady=(async()=>{
   const {default:Human}=await import("/human/human.esm.js");
-  const human=new Human({backend:"webgl",modelBasePath:"/human/models/",cacheModels:false,cacheSensitivity:0,debug:false,face:{enabled:true,detector:{maxDetected:2,rotation:true,skipFrames:0,skipTime:0},mesh:{enabled:true},iris:{enabled:false},description:{enabled:true,modelPath:"faceres.json",skipFrames:0,skipTime:0},emotion:{enabled:false},antispoof:{enabled:true,skipFrames:0,skipTime:0},liveness:{enabled:true,skipFrames:0,skipTime:0}},body:{enabled:false},hand:{enabled:false},object:{enabled:false},gesture:{enabled:false},segmentation:{enabled:false}});
+  const human=new Human({backend:"webgl",modelBasePath:"/human/models/",cacheModels:true,cacheSensitivity:0,debug:false,face:{enabled:true,detector:{maxDetected:2,rotation:true,skipFrames:0,skipTime:0},mesh:{enabled:true},iris:{enabled:false},description:{enabled:true,modelPath:"faceres.json",skipFrames:0,skipTime:0},emotion:{enabled:false},antispoof:{enabled:true,skipFrames:0,skipTime:0},liveness:{enabled:true,skipFrames:0,skipTime:0}},body:{enabled:false},hand:{enabled:false},object:{enabled:false},gesture:{enabled:false},segmentation:{enabled:false}});
   await human.load();
   // Compile GPU kernels before the user starts a scan; never activate the camera here.
   try{await human.warmup({warmup:"face"});}catch(error){console.warn("Face warmup unavailable",error);}
@@ -53,7 +53,7 @@ async function scan(signal){
    setStatus("Hold still · "+samples.length+"/3");
    if(samples.length===3){setStatus("Face captured. Verifying…");return samples[1];}
   }
-  await wait(80);
+  await wait(30);
  }
  throw Error(signal.aborted?"Scan cancelled":"Scan timed out. Check lighting and camera position, or use your password.");
 }
