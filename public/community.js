@@ -17,26 +17,31 @@ function render(){
   const query=$("board-search").value.toLowerCase(),category=$("board-filter").value;
   const list=posts.filter(p=>(!category||p.category===category)&&[p.author,p.text,p.category].some(t=>t.toLowerCase().includes(query)));
   $("posts").replaceChildren();
-  if(!list.length)$("posts").append(node("p","No posts found."));
+  if(!list.length){const empty=node("div",undefined,"board-empty");empty.append(node("span","▤","board-empty-icon"),node("h3",posts.length?"No matching posts":"Nothing posted yet"),node("p",posts.length?"Try a different search or category.":"Start the conversation by sharing an update."));$("posts").append(empty);}
   for(const p of list){
     const card=node("article",undefined,"board-card"),meta=node("div",undefined,"board-meta");
-    meta.append(node("strong",p.author),node("span",(p.pinned?"Pinned · ":"")+p.category+" · "+new Date(p.at).toLocaleString()));
-    card.append(meta,node("p",p.text,"board-text"));
+    const avatar=node("span",p.author.trim().split(/\s+/).slice(0,2).map(x=>x[0]?.toUpperCase()).join(""),"board-avatar");
+    const author=node("div",undefined,"board-author");author.append(node("strong",p.author),node("span",new Date(p.at).toLocaleString()));
+    meta.append(avatar,author,node("span",(p.pinned?"Pinned · ":"")+p.category,"board-category"));
+    card.append(meta);if(p.text)card.append(node("p",p.text,"board-text"));
     if(p.image){const img=node("img",undefined,"shared-image");img.src="/api/attachment/"+encodeURIComponent(p.id);img.alt="Post attachment";img.loading="lazy";card.append(img);}
     const actions=node("div",undefined,"board-actions");
-    for(const r of p.reactions){const b=button(r.emoji+" "+r.count,()=>action({action:"react",id:p.id,emoji:r.emoji}));b.setAttribute("aria-pressed",String(r.own));actions.append(b);}
     if(!p.reported)actions.append(button("Report",async()=>{if(confirm("Report this post to the administrator?"))await action({action:"report",id:p.id});}));
     if(p.canDelete)actions.append(button("Delete",async()=>{if(confirm("Delete this post?"))await action({action:"delete",id:p.id});}));
     if(admin){actions.append(button(p.pinned?"Unpin":"Pin",()=>action({action:"pin",id:p.id})));if(p.reports)actions.append(button("Clear reports ("+p.reports+")",()=>action({action:"clear-reports",id:p.id})));}
-    card.append(actions);
+    if(actions.children.length){const menu=node("details",undefined,"post-menu");const summary=node("summary","⋯");summary.setAttribute("aria-label","Post actions");menu.append(summary,actions);meta.append(menu);}
     const comments=node("div",undefined,"board-comments");
     for(const c of p.comments){const row=node("div",undefined,"board-comment");row.append(node("strong",c.author),node("p",c.text,"board-text"),node("small",new Date(c.at).toLocaleString()));if(c.canDelete)row.append(button("Delete comment",()=>action({action:"delete-comment",id:p.id,commentId:c.id})));comments.append(row);}
     const form=node("form",undefined,"board-actions"),input=node("input");input.placeholder="Write a comment";input.setAttribute("aria-label","Comment");input.maxLength=1000;input.required=true;const submit=node("button","Comment");submit.type="submit";form.append(input,submit);
     form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await action({action:"comment",id:p.id,text:input.value});}catch(err){reportError(err);}finally{submit.disabled=false;}};
-    card.append(comments,form);$("posts").append(card);
+    const discussion=node("details",undefined,"board-discussion");
+    discussion.append(node("summary",p.comments.length?(p.comments.length+" comment"+(p.comments.length===1?"":"s")):"Comment"),comments,form);
+    card.append(discussion);$("posts").append(card);
   }
 }
 async function load(){const data=await api();posts=data.posts;admin=data.admin;render();}
 $("post-form").onsubmit=async e=>{e.preventDefault();if(sending||attachment.pending)return;const text=$("post-text").value.trim();if(!text&&!attachment.value){status("Write a post or attach an image.");return;}sending=true;$("post-send").disabled=true;$("post-image").disabled=true;try{status(attachment.value?"Checking image…":"Posting…");await api({text,category:$("category").value,image:attachment.value});$("post-text").value="";attachment.clear();status("Posted.");await load();}catch(err){reportError(err);}finally{sending=false;$("post-send").disabled=attachment.pending;$("post-image").disabled=false;}};
-$("board-search").oninput=render;$("board-filter").onchange=render;$("board-refresh").onclick=()=>load().catch(reportError);load().catch(reportError);setInterval(()=>fetch("/api/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).catch(()=>{}),30000);
+$("board-search").oninput=render;$("board-filter").onchange=()=>{for(const b of document.querySelectorAll("[data-category]"))b.setAttribute("aria-pressed",String(b.dataset.category===$("board-filter").value));render();};
+for(const b of document.querySelectorAll("[data-category]"))b.onclick=()=>{$("board-filter").value=b.dataset.category;$("board-filter").onchange();};$("board-refresh").onclick=()=>load().catch(reportError);load().catch(reportError);setInterval(()=>fetch("/api/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).catch(()=>{}),30000);
 })();
+
