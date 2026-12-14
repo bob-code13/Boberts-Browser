@@ -66,6 +66,7 @@ export function installFaceAuth(app, ctx) {
     let matched=false;
     try{matched=validDescriptor(q.embedding)&&faceSimilarity(unseal(record),q.embedding)>=0.65;}catch{/* expired or unreadable template */}
     if(!matched)return fail(reply,401,"Face did not match. Try again or use your password");
+    const denied=ctx.deniedReason?.(record.id);if(denied)return fail(reply,403,denied);
     if(!ctx.canSignIn(record.id))return fail(reply,503,"Too many people are using Bobert's Browser");
     attempts.delete("login:"+record.id);
     reply.header("Set-Cookie",ctx.sessionCookie(record.id,"face"));return {ok:true};
@@ -77,3 +78,4 @@ export function installFaceAuth(app, ctx) {
     reply.header("Set-Cookie",cookie("",0));return {ok:true};
   });
 }
+
