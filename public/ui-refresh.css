@@ -104,3 +104,15 @@ body.bb-community .post-dialog textarea{border-radius:0;min-height:145px}
 body.bb-community #post-status{margin:0;padding:8px 16px;color:var(--bb-text);font-size:13px}
 body.bb-community #post-status:empty{display:none}
 @media(max-width:480px){body.bb-community .community-heading{align-items:flex-start;gap:8px}.community-heading h1{font-size:24px}body.bb-community .add-post-button{padding:9px 10px;font-size:13px}}
+
+
+/* Emergency controls are visually distinct from routine admin actions. */
+body.bb-admin .admin-actions .emergency-form{display:inline-flex;margin:0;align-items:center}
+body.bb-admin .admin-actions .emergency-stop{background:#b3261e;color:#fff;border:1px solid transparent}
+body.bb-admin .admin-actions .emergency-stop:hover{background:#8f2019}
+body.bb-admin .suspension-note{display:block;font-size:12px;color:var(--bb-sub);margin:5px 0}
+body.bb-admin .suspend-fields{display:flex;align-items:center;gap:8px}
+body.bb-admin .suspend-fields input{min-width:0;flex:1;width:100%}
+body.bb-admin .suspend-fields select{background:var(--bb-bg);color:var(--bb-text);border:1px solid var(--bb-border);padding:10px;border-radius:10px;font:inherit}
+body.bb-admin #suspend-dialog form{display:grid;gap:10px}
+@media(max-width:760px){body.bb-admin .admin-actions{flex-wrap:wrap}}
