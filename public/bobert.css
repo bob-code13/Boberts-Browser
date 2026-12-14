@@ -723,3 +723,28 @@ html[data-bb-theme=dark] body.bb-gpt #prompt,html[data-bb-theme=dark] body.bb-co
 html[data-bb-theme=dark] body.bb-gpt .bubble hr{border-color:var(--bb-border)}
 html[data-bb-theme=dark] body.bb-groups #status{color:var(--bb-sub)}
 html[data-bb-theme=dark] body.bb-groups:not(.call-only) :is(section,#thread p){background:var(--bb-bg);color:var(--bb-text)}
+
+
+/* Private feedback composer and administrator inbox. */
+.bb-report-dialog{width:min(460px,calc(100% - 32px));box-sizing:border-box;border:1px solid var(--bb-border);border-radius:18px;background:var(--bb-bg);color:var(--bb-text);padding:24px;box-shadow:0 16px 48px #0005;}
+.bb-report-dialog h2{margin:0 0 8px;font-size:22px}
+.bb-report-dialog p{color:var(--bb-sub);line-height:1.5;margin:8px 0 16px}
+.bb-report-dialog label{font-size:14px;font-weight:600;display:block;margin:0 0 8px}
+.bb-report-dialog textarea{width:100%;box-sizing:border-box;min-height:110px;resize:vertical;padding:12px;border:1px solid var(--bb-border);border-radius:10px;background:var(--bb-panel);color:var(--bb-text);font:inherit}
+.bb-report-dialog .bb-report-actions{display:flex;justify-content:flex-end;gap:8px}
+.bb-report-dialog button,.bb-report-error{width:auto;display:inline-flex;align-items:center;justify-content:center;font:600 13px var(--bb-font);padding:9px 13px;border:1px solid var(--bb-border);border-radius:9px;background:var(--bb-soft);color:var(--bb-soft-text);cursor:pointer;margin:0}
+.bb-report-dialog .bb-report-send{background:var(--bb-action);color:var(--bb-action-text);border-color:transparent}
+.bb-report-dialog button[hidden]{display:none!important}
+.bb-report-dialog button:disabled{opacity:.6;cursor:wait}
+.bb-report-dialog .bb-report-status:empty{display:none}
+.bb-report-error{margin:6px 0}
+.bb-report-dialog::backdrop{background:#0b142288}
+body.bb-admin #feedback-inbox .feedback-list{display:grid;gap:12px}
+body.bb-admin .feedback-item{border:1px solid var(--bb-border);border-radius:12px;padding:16px;min-width:0}
+body.bb-admin .feedback-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+body.bb-admin .feedback-meta span{font-size:12px;color:var(--bb-sub)}
+body.bb-admin .feedback-author{font-size:12px;overflow-wrap:anywhere;margin:6px 0}
+body.bb-admin .feedback-description{color:var(--bb-text);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+body.bb-admin .feedback-item form{display:flex;gap:8px;flex-wrap:wrap}
+body.bb-browser .report-website-error{display:inline-grid;place-items:center;flex:none}
+body.bb-browser .report-website-error svg{display:block}
