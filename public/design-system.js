@@ -3,6 +3,19 @@ const root=document.documentElement,media=matchMedia("(prefers-color-scheme: dar
 function pref(){try{return localStorage.getItem("bb-theme")||"auto"}catch{return "auto"}}
 function apply(){root.dataset.bbTheme=pref()==="auto"?(media.matches?"dark":"light"):pref()}
 apply();media.addEventListener("change",apply);window.addEventListener("storage",apply);
+// Active pages promptly respond to a revoked session or emergency shutdown.
+if(!document.body.classList.contains("bb-login")&&location.pathname!=="/login"&&location.pathname!=="/maintenance-admin"){
+ let checking=false;
+ async function checkSession(){
+  if(checking)return;checking=true;
+  try{const res=await fetch("/api/session-status",{cache:"no-store"});
+   if(res.status===503){location.replace("/");return;}
+   if(res.status===401||res.status===403){location.replace("/login");return;}
+  }catch{}finally{checking=false;}
+ }
+ checkSession();setInterval(checkSession,5000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkSession();});
+}
 if(location.pathname==="/groups.html")return;
 const tools=document.createElement("div");tools.className="bb-tools";
 const panel=document.createElement("dialog");panel.className="bb-panel";
