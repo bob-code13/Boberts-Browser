@@ -748,9 +748,19 @@ body.bb-admin .feedback-description{color:var(--bb-text);white-space:pre-wrap;ov
 body.bb-admin .feedback-item form{display:flex;gap:8px;flex-wrap:wrap}
 
 /* Original account button styling, with spacing to prevent touching controls. */
-body.bb-admin .account-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-body.bb-admin .account-row-actions form{display:flex;margin:0}
-body.bb-admin .account-row-actions button{white-space:nowrap;margin:0}
+body.bb-admin main{max-width:1240px}
+body.bb-admin #accounts-section{min-width:0}
+body.bb-admin #accounts-section .account-table-scroll{max-width:100%;overflow-x:auto}
+body.bb-admin #accounts-table{width:100%;min-width:100%;table-layout:auto}
+body.bb-admin #accounts-table :is(th,td){vertical-align:middle}
+body.bb-admin #accounts-table :is(th,td):nth-child(3),body.bb-admin #accounts-table :is(th,td):nth-child(4){white-space:nowrap;width:1%}
+body.bb-admin #accounts-table :is(th,td):last-child{width:1%}
+body.bb-admin .account-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:max-content}
+body.bb-admin #accounts-table .account-row-actions form{display:flex;margin:0;flex:none}
+body.bb-admin .account-row-actions button{white-space:nowrap;margin:0;flex:none}
+body.bb-admin #accounts-table .suspension-note{display:block;white-space:normal;margin:6px 0}
+body.bb-admin #accounts-table td:last-child>form{margin-top:4px}
+@media(max-width:640px){body.bb-admin main{padding-inline:12px}body.bb-admin #accounts-section{padding-inline:14px}}
 
 /* Homepage-only dark treatment; other apps retain their existing palette. */
 html[data-bb-theme=dark] body.bb-browser{
@@ -784,4 +794,5 @@ html[data-bb-theme=dark] body.bb-browser :is(.hero,.tab-home-inner) .search-box{
 html[data-bb-theme=dark] body.bb-browser :is(.site-footer,.tab-home-footer){background:var(--bb-home-canvas);border-color:#353c46;color:var(--bb-home-muted)}
 html[data-bb-theme=dark] body.bb-browser :is(.site-footer a,.tab-home-footer a){color:var(--bb-home-muted)}
 html[data-bb-theme=dark] body.bb-browser :is(.profile-menu,.bookmarks-panel){background:var(--bb-home-chrome);color:var(--bb-home-ink);border-color:var(--bb-home-line)}
+
 
