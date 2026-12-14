@@ -259,7 +259,7 @@
 @media (max-width: 850px) { .navigation-bar > .fullscreen-toggle { flex-basis: 30px; width: 30px; font-size: 19px; } }
 
 /* Fullscreen applies to the website area only; Chrome's own window stays unchanged. */
-body.website-fullscreen .browser-chrome { display: none !important; } :scope.website-fullscreen .tab-frames { top: 0 !important; inset: 0 !important; } :scope.website-fullscreen .bookmarks-panel { display: none !important; }
+body.website-fullscreen .browser-chrome { display: none !important; } body.website-fullscreen .tab-frames { top: 0 !important; inset: 0 !important; } body.website-fullscreen .bookmarks-panel { display: none !important; }
 
 /* Chromebook toolbar: normalize controls and prevent the address row from distorting. */
 .navigation-bar { min-width: 0; flex-wrap: nowrap; align-items: center; }
@@ -548,3 +548,46 @@ html.call-launch body.bb-calls:not(.in-call):not(.finished) #call-tabs,html.call
 
 /* Compact settings: only actual preferences. */
 body.bb-settings main{max-width:680px;margin:28px auto;padding:0 20px}body.bb-settings h1{font-size:26px;margin:0 0 22px}body.bb-settings section{padding:20px;margin:12px 0}body.bb-settings #status:empty{display:none}body.bb-settings #status{font-size:13px;margin-bottom:0}#face-status{min-height:2.2em;line-height:1.5}#face-start:disabled{opacity:.65;cursor:wait}
+
+/* Keep message text and composer controls readable in dark mode. */
+html[data-bb-theme=dark] body.bb-messages .msg.mine { background:#2456a6; color:#fff; }
+html[data-bb-theme=dark] body.bb-messages .msg:not(.mine) { background:#31455e; color:#f1f5f9; }
+html[data-bb-theme=dark] body.bb-messages .msg :is(p,small,.bb-quote) { color:inherit; }
+html[data-bb-theme=dark] body.bb-messages .bb-message-actions { opacity:1; }
+html[data-bb-theme=dark] body.bb-app :is(input,textarea,select) { color:#f1f5f9; background:#172337; }
+
+
+/* Community and shared attachment controls use the same theme tokens. */
+body.bb-community{margin:0;background:var(--bb-panel);color:var(--bb-text);min-height:100vh}
+.bb-community header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;background:var(--bb-bg)}
+.bb-community .brand{display:flex;align-items:center;gap:10px;font-weight:700}.bb-community .brand img{width:36px;height:36px}
+.bb-community .back{padding:10px;text-decoration:none}
+.bb-community main{max-width:860px;margin:auto;padding:24px 16px}
+.bb-community .board-card{display:grid;gap:12px;padding:20px;margin:14px 0;background:var(--bb-bg);border:1px solid var(--bb-border);border-radius:16px}
+.bb-community :is(input,select,textarea){font:inherit;color:var(--bb-text);background:var(--bb-panel);border:1px solid var(--bb-border);padding:10px;min-width:0;box-sizing:border-box}
+.bb-community textarea{width:100%;resize:vertical}
+.bb-community button,.attachment-preview button,.attachment-label{font:600 14px var(--bb-font);background:var(--bb-soft);color:var(--bb-soft-text);border:1px solid var(--bb-border);border-radius:10px;padding:8px 12px;cursor:pointer}
+.bb-community button:disabled{opacity:.65;cursor:default}
+.bb-community #post-send,.bb-community button[aria-pressed=true]{background:#2456a6;color:white}
+.board-actions,.board-filters,.board-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.board-filters input,.board-actions input:not([type=file]){flex:1;min-width:100px}
+.board-meta{justify-content:space-between}.board-meta span,.board-comment small{color:var(--bb-sub);font-size:13px}
+.board-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.board-comment{border-top:1px solid var(--bb-border);padding:10px 0;display:grid;gap:6px}
+.board-comment button{justify-self:start}
+.attachment-label{display:inline-flex;align-items:center;gap:8px;max-width:100%;flex-wrap:wrap}
+.attachment-label input{max-width:165px;font:inherit;color:inherit}
+.attachment-preview{display:flex;align-items:center;gap:10px;margin-top:10px}
+.attachment-preview[hidden]{display:none!important}
+.attachment-preview img{width:100px;max-height:100px;object-fit:contain;border-radius:8px}
+.shared-image{display:block;max-width:100%;max-height:360px;object-fit:contain;border-radius:10px;margin:8px 0}
+.bb-messages .composer form{flex-wrap:wrap}.bb-messages .composer #text{min-width:100px}
+html[data-bb-theme=dark] .bb-messages :is(.composer input,.composer button,.composer label,#reply-preview,.bb-quote){color:#f1f5f9;background:#31455e;border-color:#60728b}
+html[data-bb-theme=dark] .bb-messages #send{background:#2456a6;color:#fff}
+html[data-bb-theme=dark] .bb-messages input::placeholder{color:#cbd5e1}
+html[data-bb-theme=dark] .bb-messages .msg .bb-quote{background:#172337;color:#f1f5f9}
+
+body.website-fullscreen #browser-chrome{display:none!important}
+body.website-fullscreen #tab-frames,#tab-frames:fullscreen{position:fixed!important;inset:0!important;width:100%!important;height:100%!important}
+.website-fullscreen-exit{position:absolute;z-index:2147483647;top:12px;right:12px;padding:8px 14px;border:1px solid #8fa4c0;border-radius:10px;background:#172337;color:white;cursor:pointer}
+.website-fullscreen-exit[hidden]{display:none!important}

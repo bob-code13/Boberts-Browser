@@ -19,21 +19,39 @@ const bookmarkButton = document.getElementById("bookmark-button");
 const bookmarksToggle = document.getElementById("bookmarks-toggle");
 const fullscreenButton = document.getElementById("fullscreen-button");
 let websiteFullscreen = false;
+const exitFullscreen = document.createElement("button");
+exitFullscreen.type = "button";
+exitFullscreen.className = "website-fullscreen-exit";
+exitFullscreen.textContent = "Exit fullscreen";
+exitFullscreen.hidden = true;
+tabFrames.append(exitFullscreen);
 function setWebsiteFullscreen(active) {
   websiteFullscreen = Boolean(active);
   document.body.classList.toggle("website-fullscreen", websiteFullscreen);
-  if (fullscreenButton) {
-    fullscreenButton.title = websiteFullscreen ? "Exit website fullscreen" : "Fullscreen website";
-    fullscreenButton.setAttribute("aria-label", fullscreenButton.title);
-    fullscreenButton.setAttribute("aria-pressed", String(websiteFullscreen));
+  exitFullscreen.hidden = !websiteFullscreen;
+  fullscreenButton?.setAttribute("aria-pressed", String(websiteFullscreen));
+}
+async function leaveFullscreen() {
+  if (document.fullscreenElement === tabFrames) {
+    try { await document.exitFullscreen(); } catch {}
   }
+  setWebsiteFullscreen(false);
 }
-if (fullscreenButton) {
-  fullscreenButton.addEventListener("click", () => setWebsiteFullscreen(!websiteFullscreen));
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && websiteFullscreen) setWebsiteFullscreen(false);
-  });
-}
+fullscreenButton?.addEventListener("click", async () => {
+  if (websiteFullscreen) return leaveFullscreen();
+  setWebsiteFullscreen(true);
+  if (tabFrames.requestFullscreen) {
+    try { await tabFrames.requestFullscreen(); } catch { /* Embedded/browser policy: use CSS fallback. */ }
+  }
+});
+exitFullscreen.addEventListener("click", leaveFullscreen);
+document.addEventListener("fullscreenchange", () => {
+  if (document.fullscreenElement === tabFrames) setWebsiteFullscreen(true);
+  else if (websiteFullscreen) setWebsiteFullscreen(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && websiteFullscreen) void leaveFullscreen();
+});
 const bookmarksPanel = document.getElementById("bookmarks-panel");
 const bookmarksClose = document.getElementById("bookmarks-close");
 const bookmarksList = document.getElementById("bookmarks-list");
@@ -248,8 +266,14 @@ function recordNavigation(input, url) {
 async function navigateTab(tab, input, addHistory = true) {
   if (!input.trim()) return;
   let url;try { url = search(input.trim(), searchEngine.value); } catch (err) { alert(err.message); return; }
-  if (addHistory) recordNavigation(input, url);
   const navigationId = ++tab.navigationId;
+  try {
+    const response = await fetch("/api/site-check", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+    if (!tabs.includes(tab) || navigationId !== tab.navigationId) return;
+    if(response.ok && (await response.json()).blocked){alert("No Beykert!");return;}
+  } catch { /* Wisp destination filtering still applies. */ }
+  if (!tabs.includes(tab) || navigationId !== tab.navigationId) return;
+  if (addHistory) recordNavigation(input, url);
   if (addHistory && tab.history[tab.historyIndex] !== url) {
     tab.history = tab.history.slice(0, tab.historyIndex + 1);
     tab.history.push(url);
@@ -352,3 +376,4 @@ document.addEventListener("keydown", (event) => {
 });
 // Open directly into the browser shell so tabs and address bar are always visible.
 createTab();
+

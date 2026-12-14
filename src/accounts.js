@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual, randomBytes, scryptSync } from "node:crypto";
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { moderateImage, IMAGE_BODY_LIMIT, BLOCKED } from "./image-moderation.js";
 import { installFaceAuth } from "./face-auth.js";
 
 const ADMIN_EMAIL = "rilanjia0001@mymail.lausd.net";
@@ -98,7 +99,7 @@ function validOrigin(req) {
   try { return new URL(req.headers.origin).host === req.headers.host; } catch { return false; }
 }
 function loginPage(message = "") {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bobert's Browser — Web Browsing &amp; AI Assistant</title><meta name="description" content="Explore Bobert's Browser, a web-based browser featuring tabbed browsing, bookmarks, and BobertGPT AI assistance. Sign in to access your account."><link rel="canonical" href="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/login"><meta property="og:type" content="website"><meta property="og:site_name" content="Bobert's Browser"><meta property="og:title" content="Bobert's Browser — Web Browsing &amp; AI Assistant"><meta property="og:description" content="Explore Bobert's Browser, a web-based browser featuring tabbed browsing, bookmarks, and BobertGPT AI assistance. Sign in to access your account."><meta property="og:url" content="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/login"><meta property="og:image" content="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/boberts-logo.png"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Bobert's Browser — Web Browsing &amp; AI Assistant"><meta name="twitter:description" content="Explore Bobert's Browser, a web-based browser featuring tabbed browsing, bookmarks, and BobertGPT AI assistance. Sign in to access your account."><meta name="twitter:image" content="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/boberts-logo.png"><link rel="icon" type="image/png" href="/boberts-logo.png?v=2"><link rel="stylesheet" href="/bobert.css?v=2"><script src="/design-system.js?v=4" defer></script></head><body class="bb-login"><main><img class="logo" src="/boberts-logo.png" alt="BB logo"><h1>Bobert's Browser</h1><p class="sub">Sign in to continue</p>${message ? '<p class="error" role="alert">' + escapeHtml(message) + '</p>' : ''}<form method="post" action="/login"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit">Sign in</button></form><div id="face-login-panel" hidden><p class="sub">Or use your enrolled webcam on this device.</p><button type="button" id="face-start">Sign in with face</button><video id="face-preview" autoplay playsinline muted hidden></video><p id="face-status" role="status"></p><button id="face-cancel" type="button" hidden>Cancel scan</button></div></main><script type="module" src="/face-login.js?v=2"></script></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bobert's Browser — Web Browsing &amp; AI Assistant</title><meta name="description" content="Explore Bobert's Browser, a web-based browser featuring tabbed browsing, bookmarks, and BobertGPT AI assistance. Sign in to access your account."><link rel="canonical" href="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/login"><meta property="og:type" content="website"><meta property="og:site_name" content="Bobert's Browser"><meta property="og:title" content="Bobert's Browser — Web Browsing &amp; AI Assistant"><meta property="og:description" content="Explore Bobert's Browser, a web-based browser featuring tabbed browsing, bookmarks, and BobertGPT AI assistance. Sign in to access your account."><meta property="og:url" content="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/login"><meta property="og:image" content="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/boberts-logo.png"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Bobert's Browser — Web Browsing &amp; AI Assistant"><meta name="twitter:description" content="Explore Bobert's Browser, a web-based browser featuring tabbed browsing, bookmarks, and BobertGPT AI assistance. Sign in to access your account."><meta name="twitter:image" content="https://boberts-browser-bfdecmemfbfaf8aw.canadacentral-01.azurewebsites.net/boberts-logo.png"><link rel="icon" type="image/png" href="/boberts-logo.png?v=2"><link rel="stylesheet" href="/bobert.css?v=2"><script src="/design-system.js?v=4" defer></script></head><body class="bb-login"><main><img class="logo" src="/boberts-logo.png" alt="BB logo"><h1>Bobert's Browser</h1><p class="sub">Sign in to continue</p>${message ? '<p class="error" role="alert">' + escapeHtml(message) + '</p>' : ''}<form method="post" action="/login"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit">Sign in</button></form><div id="face-login-panel" hidden><p class="sub">Or use your enrolled webcam on this device.</p><button type="button" id="face-start">Sign in with face</button><video id="face-preview" autoplay playsinline muted hidden></video><p id="face-status" role="status"></p><button id="face-cancel" type="button" hidden>Cancel scan</button></div></main><script type="module" src="/face-login.js?v=3"></script></body></html>`;
 }
 function isOnline(id) {
   const last = db.usage[id]?.last || 0;
@@ -174,8 +175,8 @@ export function installAuth(fastify) {
     done(null, Object.fromEntries(new URLSearchParams(body)));
   });
   fastify.addHook("onRequest", async (req, reply) => {
-    reply.header("Cache-Control", "no-store");
     const path = req.url.split("?")[0];
+    reply.header("Cache-Control", path.startsWith("/human/models/") ? "public, max-age=86400" : "no-store");
     if (path === "/login" || path === "/boberts-logo.png" || path === "/favicon.ico" || path === "/bobert.css" || path === "/design-system.js") return;
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/face-login.js" || path.startsWith("/human/") || path === "/api/face/status")) return;
     if (req.method === "POST" && path === "/api/face/login") return;
@@ -205,6 +206,81 @@ export function installAuth(fastify) {
     },
     canSignIn: id => {const people=activePeople();return people.has(id)||people.size<maxConcurrentPeople;},
     sessionCookie: cookieFor,
+  });
+  const boardCategories = ["General", "Announcements", "Questions", "Ideas"];
+  const reactions = ["👍", "❤️", "😂"];
+  const imageAttempts = new Map();
+  const imageInFlight = new Set();
+  async function acceptImage(user, value) {
+    if (value == null || value === "") return null;
+    if (imageInFlight.has(user.id) || Date.now() - (imageAttempts.get(user.id) || 0) < 10000) throw Error(BLOCKED);
+    imageAttempts.set(user.id, Date.now());
+    imageInFlight.add(user.id);
+    try { return await moderateImage(value); } finally { imageInFlight.delete(user.id); }
+  }
+  function imageCapacity(image) {
+    return !image || [db.community, db.messages, db.groupMessages].flatMap(x=>x||[]).reduce((n,m)=>n+(m.image?.length||0),0)+image.length <= 12*1024*1024;
+  }
+  function publicMessage(m) { const {image,...rest}=m; return {...rest, ...(image ? {image:true}: {})}; }
+  const moderator = req => currentUser(req).admin && activeSessions.get(sessionNonce(req))?.method !== "face";
+  fastify.get("/api/attachment/:id", async (req,reply) => {
+    const me=currentUser(req).id, id=req.params.id;
+    const m=(db.community||[]).find(x=>x.id===id) ||
+      (db.messages||[]).find(x=>x.id===id&&(x.from===me||x.to===me)) ||
+      (db.groupMessages||[]).find(x=>x.id===id&&groups().some(g=>g.id===x.group&&g.members.includes(me)));
+    if (!m?.image) return reply.code(404).send({error:"Image unavailable"});
+    return reply.header("X-Content-Type-Options","nosniff").type("image/jpeg").send(Buffer.from(m.image,"base64"));
+  });
+  fastify.get("/api/community", async req => {
+    const user=currentUser(req), admin=moderator(req);
+    const posts=(db.community||[]).slice().sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||b.at-a.at).slice(0,200);
+    return {categories:boardCategories, admin, posts:posts.map(p=>({
+      id:p.id, author:p.author, text:p.text, at:p.at, category:p.category||"General", pinned:!!p.pinned,
+      image:!!p.image, canDelete:admin||p.authorId===user.id, reported:!!p.reports?.includes(user.id),
+      reports:admin?(p.reports||[]).length:undefined,
+      comments:(p.comments||[]).map(c=>({id:c.id,author:c.author,text:c.text,at:c.at,canDelete:admin||c.authorId===user.id})),
+      reactions:reactions.map(emoji=>({emoji,count:(p.reactions||[]).filter(r=>r.emoji===emoji).length,own:(p.reactions||[]).some(r=>r.emoji===emoji&&r.from===user.id)}))
+    }))};
+  });
+  fastify.post("/api/community", {bodyLimit:IMAGE_BODY_LIMIT}, async (req,reply) => {
+    if (!validOrigin(req)) return reply.code(403).send({error:"Invalid origin"});
+    const user=currentUser(req), body=req.body||{}, posts=db.community||=([]), admin=moderator(req);
+    const action=body.action||"create", content=typeof body.text==="string"?body.text.trim():"";
+    if (action==="create") {
+      if (content.length>2000||(!content&&!body.image)||!boardCategories.includes(body.category||"General")) return reply.code(400).send({error:"Enter a post and valid category."});
+      if (posts.some(p=>p.authorId===user.id&&Date.now()-p.at<10000)) return reply.code(429).send({error:"Wait before posting again."});
+      let image; try { image=await acceptImage(user,body.image); } catch { return reply.code(400).send({error:BLOCKED}); }
+      if (!currentUser(req)) return reply.code(401).send({error:"Authentication required"});
+      if (posts.length>=1000||!imageCapacity(image)) return reply.code(409).send({error:"Board storage is full."});
+      if (posts.some(p=>p.authorId===user.id&&Date.now()-p.at<10000)) return reply.code(429).send({error:"Wait before posting again."});
+      posts.push({id:randomBytes(16).toString("hex"),authorId:user.id,author:user.name,text:content,category:body.category||"General",at:Date.now(),reports:[],comments:[],reactions:[],...(image?{image}:{})});
+    } else {
+      const index=posts.findIndex(p=>p.id===body.id), post=posts[index];
+      if (!post) return reply.code(404).send({error:"Post not found"});
+      if (action==="delete") {
+        if (!admin&&post.authorId!==user.id) return reply.code(403).send({error:"Not permitted"});
+        posts.splice(index,1);
+      } else if (action==="report") {
+        post.reports||=[]; if (!post.reports.includes(user.id)) post.reports.push(user.id);
+      } else if (action==="pin"||action==="clear-reports") {
+        if (!admin) return reply.code(403).send({error:"Password-authenticated administrator required"});
+        if (action==="pin") post.pinned=!post.pinned; else post.reports=[];
+      } else if (action==="comment") {
+        if (!content||content.length>1000||body.image) return reply.code(400).send({error:"Enter a text comment."});
+        post.comments||=[];
+        if (post.comments.length>=100||post.comments.some(c=>c.authorId===user.id&&Date.now()-c.at<5000)) return reply.code(429).send({error:"Comment limit reached; try again later."});
+        post.comments.push({id:randomBytes(16).toString("hex"),authorId:user.id,author:user.name,text:content,at:Date.now()});
+      } else if (action==="delete-comment") {
+        const comment=(post.comments||[]).find(c=>c.id===body.commentId);
+        if (!comment||(!admin&&comment.authorId!==user.id)) return reply.code(403).send({error:"Not permitted"});
+        post.comments=post.comments.filter(c=>c!==comment);
+      } else if (action==="react"&&reactions.includes(body.emoji)) {
+        post.reactions||=[]; const old=post.reactions.find(r=>r.from===user.id&&r.emoji===body.emoji);
+        post.reactions=post.reactions.filter(r=>r.from!==user.id||r.emoji!==body.emoji);
+        if (!old) post.reactions.push({from:user.id,emoji:body.emoji});
+      } else return reply.code(400).send({error:"Invalid action"});
+    }
+    saveDb();return {ok:true};
   });
   fastify.get("/login", async (req, reply) => {
     if (authenticated(req)) return reply.redirect("/");
@@ -312,8 +388,8 @@ export function installAuth(fastify) {
     if(q.action==="manage"&&g.owner===me){const name=String(q.name||"").trim(),members=[...new Set([me,...(Array.isArray(q.members)?q.members:[])])];if(!name||name.length>80||members.length>10||members.some(id=>!personName(id)))return reply.code(400).send({error:"Invalid group"});g.name=name;g.members=members;const room=groupRooms.get(g.id);if(room){for(const id of Object.keys(room.joined))if(!members.includes(id))delete room.joined[id];room.signals=room.signals.filter(s=>members.includes(s.from)&&members.includes(s.to));}saveDb();return {ok:true};}if(q.action==="leave"){const room=groupRooms.get(g.id);if(room){delete room.joined[me];room.signals=room.signals.filter(s=>s.from!==me&&s.to!==me);}g.members=g.members.filter(id=>id!==me);if(g.owner===me)g.owner=g.members[0];saveDb();return {ok:true};}
     return reply.code(400).send({error:"Invalid action"});
   });
-  fastify.get("/api/group-messages",async(req,reply)=>{const me=currentUser(req).id,g=groups().find(g=>g.id===req.query.id&&g.members.includes(me));if(!g)return reply.code(404).send({error:"Group unavailable"});return (db.groupMessages||[]).filter(m=>m.group===g.id).slice(-100);});
-  fastify.post("/api/group-messages",{bodyLimit:8192},async(req,reply)=>{if(!validOrigin(req))return reply.code(403).send({error:"Invalid origin"});const me=currentUser(req),q=req.body||{},g=groups().find(g=>g.id===q.id&&g.members.includes(me.id)),body=String(q.text||"").trim();if(!g||!body||body.length>2000)return reply.code(400).send({error:"Invalid message"});const rows=db.groupMessages||(db.groupMessages=[]);if(rows.filter(m=>m.from===me.id&&m.at>Date.now()-10000).length>=10)return reply.code(429).send({error:"Slow down"});const parent=rows.find(m=>m.id===q.replyTo&&m.group===g.id);rows.push({group:g.id,from:me.id,name:me.name,text:body,at:Date.now(),id:randomBytes(16).toString("hex"),...(parent?{replyTo:parent.id}:{})});db.groupMessages=rows.slice(-5000);saveDb();return {ok:true};});
+  fastify.get("/api/group-messages",async(req,reply)=>{const me=currentUser(req).id,g=groups().find(g=>g.id===req.query.id&&g.members.includes(me));if(!g)return reply.code(404).send({error:"Group unavailable"});return (db.groupMessages||[]).filter(m=>m.group===g.id).slice(-100).map(publicMessage);});
+  fastify.post("/api/group-messages",{bodyLimit:IMAGE_BODY_LIMIT},async(req,reply)=>{if(!validOrigin(req))return reply.code(403).send({error:"Invalid origin"});const me=currentUser(req),q=req.body||{},g=groups().find(g=>g.id===q.id&&g.members.includes(me.id)),body=String(q.text||"").trim();if(!g||(!body&&!q.image)||body.length>2000)return reply.code(400).send({error:"Invalid message"});let rows=db.groupMessages||(db.groupMessages=[]);if(rows.filter(m=>m.from===me.id&&m.at>Date.now()-10000).length>=10)return reply.code(429).send({error:"Slow down"});let image;try{image=await acceptImage(me,q.image);}catch{return reply.code(400).send({error:BLOCKED});}if(!imageCapacity(image))return reply.code(409).send({error:"Attachment storage is full"});if(!currentUser(req)||!groups().some(x=>x.id===g.id&&x.members.includes(me.id)))return reply.code(403).send({error:"Group unavailable"});rows=db.groupMessages||=[];if(rows.filter(m=>m.from===me.id&&m.at>Date.now()-10000).length>=10)return reply.code(429).send({error:"Slow down"});const parent=rows.find(m=>m.id===q.replyTo&&m.group===g.id);rows.push({group:g.id,from:me.id,name:me.name,text:body,...(image?{image}:{}),at:Date.now(),id:randomBytes(16).toString("hex"),...(parent?{replyTo:parent.id}:{})});db.groupMessages=rows.slice(-5000);saveDb();return {ok:true};});
   function pruneRooms(){for(const [id,r] of groupRooms){for(const [p,t] of Object.entries(r.joined))if(Date.now()-t>45000)delete r.joined[p];if(!Object.keys(r.joined).length)groupRooms.delete(id);}}
   fastify.get("/api/group-calls",async req=>{pruneRooms();const me=currentUser(req).id;return [...groupRooms.values()].filter(r=>groups().some(g=>g.id===r.group&&g.members.includes(me))).map(r=>({id:r.id,group:r.group,mode:r.mode,joined:Object.keys(r.joined),signals:r.joined[me]?r.signals.filter(s=>s.to===me):[]}));});
   fastify.post("/api/group-calls",{bodyLimit:65536},async(req,reply)=>{
@@ -353,8 +429,8 @@ export function installAuth(fastify) {
   fastify.get("/api/messages/unread",async(req)=>{const me=currentUser(req);const names=new Map([["admin","Robert"],...db.users.map(u=>[u.id,u.name])]);const rows=(db.messages||[]).filter(m=>m.to===me.id&&!m.readAt);const counts=Object.create(null);for(const m of rows)counts[m.from]=(counts[m.from]||0)+1;return {me:me.id,total:rows.length,counts,latest:rows.slice(-20).map(m=>({id:m.id,from:m.from,name:names.get(m.from)||"Contact",at:m.at}))};});
   fastify.post("/api/messages/read",{bodyLimit:8192},async(req,reply)=>{if(!validOrigin(req))return reply.code(403).send({error:"Invalid origin"});const me=currentUser(req),peer=String(req.body?.peer||""),ids=new Set(Array.isArray(req.body?.ids)?req.body.ids.slice(0,100):[]);let changed=false;for(const m of db.messages||[])if(m.to===me.id&&m.from===peer&&ids.has(m.id)&&!m.readAt){m.readAt=Date.now();changed=true;}if(changed)saveDb();return {ok:true};});
   fastify.get("/api/messages/people",async(req)=>{const me=currentUser(req);const online=activePeople();pruneCalls();pruneRooms();const busy=new Set();for(const c of calls.values())if(c.state!=="ended"){busy.add(c.from);busy.add(c.to);}for(const room of groupRooms.values())for(const id of Object.keys(room.joined))busy.add(id);return {me:me.id,people:[{id:"admin",name:"Robert"},...db.users.map(({id,name})=>({id,name}))].filter(u=>u.id!==me.id).map(u=>({...u,online:online.has(u.id),busy:busy.has(u.id)}))};});
-  fastify.get("/api/messages",async(req,reply)=>{const me=currentUser(req),peer=String(req.query?.peer||"");if(peer===me.id||!(peer==="admin"||db.users.some(u=>u.id===peer)))return reply.code(400).send({error:"Invalid recipient"});return (db.messages||[]).filter(m=>(m.from===me.id&&m.to===peer)||(m.from===peer&&m.to===me.id)).slice(-100);});
-  fastify.post("/api/messages",{bodyLimit:8192},async(req,reply)=>{if(!validOrigin(req))return reply.code(403).send({error:"Invalid origin"});const me=currentUser(req),to=String(req.body?.to||""),body=String(req.body?.text||"").trim();if(to===me.id||!(to==="admin"||db.users.some(u=>u.id===to))||!body||body.length>2000)return reply.code(400).send({error:"Invalid message"});const now=Date.now();db.messages=Array.isArray(db.messages)?db.messages:[];if(db.messages.filter(m=>m.from===me.id&&m.at>now-10000).length>=10)return reply.code(429).send({error:"Slow down"});const m={id:randomBytes(16).toString("hex"),from:me.id,to,text:body,at:now};const parent=db.messages.find(x=>x.id===req.body?.replyTo&&((x.from===me.id&&x.to===to)||(x.from===to&&x.to===me.id)));if(parent)m.replyTo=parent.id;db.messages.push(m);db.messages=db.messages.slice(-5000);saveDb();return m;});
+  fastify.get("/api/messages",async(req,reply)=>{const me=currentUser(req),peer=String(req.query?.peer||"");if(peer===me.id||!(peer==="admin"||db.users.some(u=>u.id===peer)))return reply.code(400).send({error:"Invalid recipient"});return (db.messages||[]).filter(m=>(m.from===me.id&&m.to===peer)||(m.from===peer&&m.to===me.id)).slice(-100).map(publicMessage);});
+  fastify.post("/api/messages",{bodyLimit:IMAGE_BODY_LIMIT},async(req,reply)=>{if(!validOrigin(req))return reply.code(403).send({error:"Invalid origin"});const me=currentUser(req),to=String(req.body?.to||""),body=String(req.body?.text||"").trim();if(to===me.id||!(to==="admin"||db.users.some(u=>u.id===to))||(!body&&!req.body?.image)||body.length>2000)return reply.code(400).send({error:"Invalid message"});const now=Date.now();db.messages=Array.isArray(db.messages)?db.messages:[];if(db.messages.filter(m=>m.from===me.id&&m.at>now-10000).length>=10)return reply.code(429).send({error:"Slow down"});let image;try{image=await acceptImage(me,req.body?.image);}catch{return reply.code(400).send({error:BLOCKED});}if(!imageCapacity(image))return reply.code(409).send({error:"Attachment storage is full"});if(!currentUser(req)||!(to==="admin"||db.users.some(u=>u.id===to)))return reply.code(403).send({error:"Recipient unavailable"});if(db.messages.filter(m=>m.from===me.id&&m.at>Date.now()-10000).length>=10)return reply.code(429).send({error:"Slow down"});const m={id:randomBytes(16).toString("hex"),from:me.id,to,text:body,at:Date.now(),...(image?{image}:{})};const parent=db.messages.find(x=>x.id===req.body?.replyTo&&((x.from===me.id&&x.to===to)||(x.from===to&&x.to===me.id)));if(parent)m.replyTo=parent.id;db.messages.push(m);db.messages=db.messages.slice(-5000);saveDb();return publicMessage(m);});
   fastify.post("/api/message-action",{bodyLimit:8192},async(req,reply)=>{
     if(!validOrigin(req))return reply.code(403).send({error:"Invalid origin"});
     const me=currentUser(req).id,q=req.body||{};
@@ -409,3 +485,4 @@ export function installAuth(fastify) {
     return reply.redirect("/admin");
   });
 }
+
