@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {scryptSync} from "node:crypto";
 import Fastify from "fastify";
-test("private and group messaging permissions, replies, edits, reactions, and call presence",async()=>{
+test("private and group messaging permissions, replies, edits, rejected reactions, and call presence",async()=>{
  const dir=mkdtempSync(join(tmpdir(),"bobert-test-"));
  process.env.ACCOUNT_DATA_FILE=join(dir,"accounts.json");
  process.env.ADMIN_PASSWORD="test-only-password";
@@ -26,17 +26,18 @@ test("private and group messaging permissions, replies, edits, reactions, and ca
   assert.equal((await post(2,"/api/message-action",{id:m.id,action:"react",emoji:"👍"})).statusCode,404);
   assert.equal((await req(0,"POST","/api/message-action",{id:m.id,action:"edit",text:"no"},{origin:"https://untrusted.example"})).statusCode,403);
   await good(post(0,"/api/message-action",{id:m.id,action:"edit",text:"edited"}));
-  await good(post(1,"/api/message-action",{id:m.id,action:"react",emoji:"👍"}));
+  assert.equal((await post(1,"/api/message-action",{id:m.id,action:"react",emoji:"👍"})).statusCode,400);
   const reply=await good(post(1,"/api/messages",{to:users[0].id,text:"reply",replyTo:m.id}));assert.equal(reply.replyTo,m.id);
   const foreign=await good(post(2,"/api/messages",{to:id,text:"unrelated",replyTo:m.id}));assert.equal(foreign.replyTo,undefined);
-  let rows=await good(req(1,"GET","/api/messages?peer="+users[0].id));assert.equal(rows[0].text,"edited");assert.ok(rows[0].editedAt);assert.equal(rows[0].reactions.length,1);
-  await good(post(1,"/api/message-action",{id:m.id,action:"react",emoji:"👍"}));
-  rows=await good(req(1,"GET","/api/messages?peer="+users[0].id));assert.equal(rows[0].reactions.length,0);
+  let rows=await good(req(1,"GET","/api/messages?peer="+users[0].id));assert.equal(rows[0].text,"edited");assert.ok(rows[0].editedAt);assert.equal(rows[0].reactions,undefined);
+  assert.equal((await post(1,"/api/message-action",{id:m.id,action:"react",emoji:"👍"})).statusCode,400);
+  rows=await good(req(1,"GET","/api/messages?peer="+users[0].id));assert.equal(rows[0].reactions,undefined);
   const g=await good(post(0,"/api/groups",{action:"create",name:"Test group",members:[id,users[2].id]}));
   await good(post(0,"/api/group-messages",{id:g.id,text:"group hello"}));
   const [gm]=await good(req(1,"GET","/api/group-messages?id="+g.id));
   assert.equal((await post(3,"/api/message-action",{group:g.id,id:gm.id,action:"react",emoji:"👍"})).statusCode,404);
   assert.equal((await post(1,"/api/message-action",{group:g.id,id:gm.id,action:"edit",text:"no"})).statusCode,403);
+  assert.equal((await post(1,"/api/message-action",{group:g.id,id:gm.id,action:"react",emoji:"👍"})).statusCode,400);
   await good(post(0,"/api/message-action",{group:g.id,id:gm.id,action:"edit",text:"edited group"}));
   await good(post(1,"/api/group-messages",{id:g.id,text:"group reply",replyTo:gm.id}));
   const gr=await good(req(2,"GET","/api/group-messages?id="+g.id));assert.equal(gr[0].text,"edited group");assert.equal(gr[1].replyTo,gm.id);
