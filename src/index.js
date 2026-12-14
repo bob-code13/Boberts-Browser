@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { installAuth, authenticated } from "./accounts.js";
+import { familyDns, hostnameBlacklist, siteBlocked } from "./site-safety.js";
 import { installBobertGPT } from "./bobertgpt.js";
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
@@ -22,8 +23,8 @@ const publicPath = fileURLToPath(new URL("../public/", import.meta.url));
 logging.set_level(logging.NONE);
 Object.assign(wisp.options, {
 	allow_udp_streams: false,
-	hostname_blacklist: [/example\.com/],
-	dns_servers: ["1.1.1.3", "1.0.0.3"],
+	hostname_blacklist: hostnameBlacklist,
+	dns_servers: familyDns,
 });
 
 const fastify = Fastify({
@@ -44,6 +45,10 @@ const fastify = Fastify({
 
 installAuth(fastify);
 installBobertGPT(fastify);
+fastify.post("/api/site-check", {bodyLimit:8192}, async (req,reply) => {
+  if (typeof req.body?.url !== "string" || req.body.url.length > 4096) return reply.code(400).send({error:"Invalid URL"});
+  try { return {blocked:await siteBlocked(req.body.url)}; } catch { return reply.code(400).send({error:"Invalid URL"}); }
+});
 
 fastify.register(fastifyStatic, {
 	root: publicPath,
@@ -104,3 +109,4 @@ fastify.listen({
 	port: port,
 	host: "0.0.0.0",
 });
+
