@@ -131,32 +131,30 @@ export function fancade([title,creator,guid],category){
 }
 function famobi(id,title,category,thumbnail){
  const url="https://play.famobi.com/"+id;
- return {id:"fm-"+id,title,category,provider:"Famobi",url,embed:url,...style(category),...(thumbnail?{thumbnail}:{})};
+ return {id:"fm-"+id,title,category,provider:"Famobi",url,...style(category),...(thumbnail?{thumbnail}:{})};
 }
 function external(id,title,category,provider,url){return {id,title,category,provider,url,...style(category)}}
-// Miniplay publishes these exact iframe URLs on its game pages. Keep the
-// original publisher page available as a fallback; do not copy game assets.
-function miniplay(id,title,category,creator){
- return {...external(id,title,category,"Miniplay","https://poki.com/en/g/"+id),
-  creator,embed:"https://www.miniplay.com/embed/"+id};
+// Use the publisher pages while the third-party embed reliability is unverified.
+function poki(id,title,category,creator){
+ return {...external(id,title,category,"Poki","https://poki.com/en/g/"+id),creator};
 }
 export const featuredGames=[
  fancade(["Drive Mad","Martin Magni","5F084A0BCE06B710"],"Racing"),
  famobi("moto-x3m","Moto X3M","Racing","https://img.cdn.famobi.com/portal/html5games/images/tmp/MotoX3mTeaser.jpg"),
  external("polytrack","PolyTrack","Racing","CrazyGames","https://www.crazygames.com/game/polytrack"),
- miniplay("house-of-hazards","House of Hazards","Multiplayer","New Eich"),
+ poki("house-of-hazards","House of Hazards","Multiplayer","New Eich"),
  fancade(racc[0],"Racing"),
  external("basketball-stars","Basketball Stars","Sports","Poki","https://poki.com/en/g/basketball-stars"),
  famobi("cars-arena","Cars Arena","Racing"),
  external("stickman-hook","Stickman Hook","Platformers","Poki","https://poki.com/en/g/stickman-hook"),
  fancade(platformers[0],"Platformers"),
- miniplay("getaway-shootout","Getaway Shootout","Multiplayer","New Eich"),
+ poki("getaway-shootout","Getaway Shootout","Multiplayer","New Eich"),
  famobi("fun-race-3d","Fun Race 3D","Platformers"),
- miniplay("monkey-mart","Monkey Mart","Strategy","TinyDobbins"),
+ poki("monkey-mart","Monkey Mart","Strategy","TinyDobbins"),
  external("level-devil","Level Devil","Platformers","Poki","https://poki.com/en/g/level-devil"),
  famobi("om-nom-run","Om Nom Run","Arcade"),
  famobi("moto-x3m-pool-party","Moto X3M Pool Party","Racing"),
- miniplay("rooftop-snipers","Rooftop Snipers","Multiplayer","New Eich"),
+ poki("rooftop-snipers","Rooftop Snipers","Multiplayer","New Eich"),
  famobi("slope","Slope (football)","Sports"),
  famobi("racing-cars","Racing Cars","Racing"),
  famobi("sprint-club-nitro","Sprint Club Nitro","Racing"),

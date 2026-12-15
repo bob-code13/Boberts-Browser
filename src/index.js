@@ -32,7 +32,10 @@ const fastify = Fastify({
 		return createServer()
 			.on("request", (req, res) => {
 				res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-				res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+				// Only the dedicated games document uses standard third-party frames.
+				// Keep cross-origin isolation on the proxy and all other routes.
+				const gamesPage = req.url?.split("?")[0] === "/games.html";
+				res.setHeader("Cross-Origin-Embedder-Policy", gamesPage ? "unsafe-none" : "require-corp");
 				handler(req, res);
 			})
 			.on("upgrade", (req, socket, head) => {
@@ -104,6 +107,3 @@ fastify.listen({
 	port: port,
 	host: "0.0.0.0",
 });
-
-
-

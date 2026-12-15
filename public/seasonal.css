@@ -1,27 +1,18 @@
-/* Holidays are accents, not a theme replacement. No animation or layout changes. */
-html[data-bb-season=christmas]{--season-a:#cf2e38;--season-b:#23834b;--season-c:#e2b84c;--season-symbol:"❄"}
-html[data-bb-season=new-year]{--season-a:#7358d8;--season-b:#e6b94b;--season-c:#40b7d0;--season-symbol:"✦"}
-html[data-bb-season=valentine]{--season-a:#d34d79;--season-b:#fa9db4;--season-c:#b7476d;--season-symbol:"♥"}
-html[data-bb-season=easter]{--season-a:#a98edb;--season-b:#6dc2a1;--season-c:#ebbb61;--season-symbol:"🌷"}
-html[data-bb-season=independence]{--season-a:#d94242;--season-b:#fff;--season-c:#3e70cb;--season-symbol:"★"}
-html[data-bb-season=halloween]{--season-a:#d97927;--season-b:#6c488c;--season-c:#e5ac45;--season-symbol:"🎃"}
-html[data-bb-season=thanksgiving],html[data-bb-season=autumn]{--season-a:#bd7438;--season-b:#cbab51;--season-c:#a84e3b;--season-symbol:"🍁"}
-html[data-bb-season] body:is(.bb-browser,.bb-app,.bb-settings,.bb-admin,.bb-games) > :is(header,.browser-shell,.tab-strip,.browser-chrome){box-shadow:inset 0 3px 0 var(--season-a)}
-html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .wordmark{position:relative}
-html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .wordmark::after{
-  content:var(--season-symbol);position:absolute;right:2%;top:-.58em;font-size:clamp(1.15rem,4vw,2.65rem);
-  color:var(--season-a);letter-spacing:normal;line-height:1;pointer-events:none;
+/* A quiet holiday palette on the new-tab page only. The logo, controls and
+   layout are unchanged. No ornaments, emoji overlays, borders or animations. */
+html[data-bb-season=christmas]{--bb-season-warm:#c77365;--bb-season-cool:#6b9c83}
+html[data-bb-season=new-year]{--bb-season-warm:#d4ae72;--bb-season-cool:#8b9bca}
+html[data-bb-season=valentine]{--bb-season-warm:#db9baf;--bb-season-cool:#d3afc6}
+html[data-bb-season=easter]{--bb-season-warm:#e9c28e;--bb-season-cool:#a7bda1}
+html[data-bb-season=independence]{--bb-season-warm:#cf8184;--bb-season-cool:#829dcc}
+html[data-bb-season=halloween]{--bb-season-warm:#d4a16e;--bb-season-cool:#aa94bc}
+html[data-bb-season=thanksgiving],html[data-bb-season=autumn]{--bb-season-warm:#d5a66e;--bb-season-cool:#b88f7c}
+html[data-bb-season] body.bb-browser :is(.homepage,.tab-home){
+  background-image:radial-gradient(ellipse at 0% 100%,color-mix(in srgb,var(--bb-season-warm) 12%,transparent),transparent 56%),
+    radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--bb-season-cool) 12%,transparent),transparent 56%);
+  background-repeat:no-repeat;
 }
-html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .search-box{
-  border-bottom-color:var(--season-b);
-}
-html[data-bb-season=christmas] body.bb-browser :is(.homepage,.tab-home) .wordmark::after{
-  content:"";right:auto;left:1%;top:-.25em;width:.7em;height:.44em;font-size:inherit;
-  background:radial-gradient(circle at 88% 17%,#fff 0 11%,transparent 12%),linear-gradient(to bottom,transparent 0 74%,#fff 75% 100%),#d43442;
-  clip-path:polygon(0 79%,35% 12%,77% 0,99% 19%,88% 39%,73% 27%,68% 79%,100% 79%,100% 100%,0 100%);
-  transform:rotate(-16deg);filter:drop-shadow(0 1px 1px #2226);
-}
-html[data-bb-season=christmas] body.bb-browser :is(.homepage,.tab-home){
-  background-image:radial-gradient(circle,var(--season-c) 1px,transparent 1.8px),radial-gradient(circle,#98bfd940 1.4px,transparent 2px);
-  background-size:147px 141px,203px 187px;background-position:10px 36px,55px 11px;
+html[data-bb-theme=dark][data-bb-season] body.bb-browser :is(.homepage,.tab-home){
+  background-image:radial-gradient(ellipse at 0% 100%,color-mix(in srgb,var(--bb-season-warm) 8%,transparent),transparent 56%),
+    radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--bb-season-cool) 8%,transparent),transparent 56%);
 }
