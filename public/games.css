@@ -65,3 +65,13 @@ body.bb-games{margin:0;min-height:100vh;overflow:auto;background:var(--bb-panel)
 html[data-bb-theme=dark] body.bb-games .games-search input#game-search{background:transparent;border:0;outline:none;box-shadow:none}
 html[data-bb-theme=dark] body.bb-games .games-search{background:var(--bb-field)}
 .bb-games button[aria-pressed=true]:not(.game-favorite){background:var(--bb-action);border-color:var(--bb-action);color:var(--bb-action-text)}
+
+/* Full, publisher-provided art on every curated card. Keep square artwork intact. */
+.bb-games .game-cover{aspect-ratio:4/3;background:var(--cover);isolation:isolate}
+.bb-games .game-thumbnail{object-fit:contain;object-position:center;filter:none}
+.bb-games .game-cover::before,.bb-games .game-cover::after{opacity:.28}
+.bb-games .game-art-fallback{font-size:clamp(19px,2.4vw,34px);font-weight:850;line-height:1.1;padding:24px;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.bb-games .featured-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bb-games .featured-grid .game-cover{height:auto;aspect-ratio:4/3;max-height:260px}
+.bb-games .featured-grid .game-card:first-child .game-art-fallback{font-size:34px}
+@media(max-width:600px){.bb-games .featured-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bb-games .featured-grid .game-card:first-child{grid-column:1/-1}.bb-games .featured-grid .game-cover{max-height:185px}}

@@ -1,8 +1,8 @@
-import {games,filterGames,checkCatalogGame} from "./games-catalog.js?v=3";
+import {games,filterGames,checkCatalogGame} from "./games-catalog.js?v=4";
 const $=id=>document.getElementById(id);
 const library=$("game-library"),player=$("game-player"),grid=$("game-grid"),filters=$("game-filters"),search=$("game-search"),status=$("game-status"),frameHost=$("game-frame");
-let active=null,category="All",mode="All",favorites=[],recent=[],storageKey="",launching=false;
-const categories=["All","Featured","Cloud Gaming","Racing","Platformers","Multiplayer","Sports","Action","Strategy","Arcade","Puzzle","Board","Cards","Favorites","Recent"];
+let active=null,category="All",favorites=[],recent=[],storageKey="",launching=false;
+const categories=["All","Racing","Arcade","Puzzle","Cards","Favorites","Recent","Cloud Gaming"];
 const pageSize=36;let limit=pageSize;
 function save(){try{if(storageKey)localStorage.setItem(storageKey,JSON.stringify({favorites,recent}))}catch{}}
 async function load(){
@@ -29,8 +29,8 @@ function renderCard(game){
   open.type="button";open.onclick=()=>game.embed?launch(game):showPublisher(game);
   open.setAttribute("aria-label",game.title+(game.embed?", play here":game.cloud?", cloud gaming on Xbox":", publisher site"));
   const cover=node("span","game-cover");cover.style.setProperty("--cover",game.cover);
-  const glyph=node("span","game-glyph",game.glyph);glyph.setAttribute("aria-hidden","true");cover.append(glyph);
-  if(game.thumbnail){const img=node("img","game-thumbnail");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.crossOrigin="anonymous";img.onload=()=>{img.classList.add("loaded");glyph.hidden=true};img.onerror=()=>img.remove();img.src=game.thumbnail;cover.append(img)}
+  const glyph=node("span","game-glyph game-art-fallback",game.title);glyph.setAttribute("aria-hidden","true");cover.append(glyph);
+  if(game.thumbnail){const img=node("img","game-thumbnail");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onload=()=>{img.classList.add("loaded");glyph.hidden=true};img.onerror=()=>img.remove();img.src=game.thumbnail;cover.append(img)}
   const play=node("span","game-play",game.embed?"▶":"↗");play.setAttribute("aria-hidden","true");cover.append(play);
   const copy=node("span","game-copy");
   copy.append(node("span","game-name",game.title),node("span","game-meta",game.category+" · "+(game.embed?"Play here":game.cloud?"Xbox ↗":"Publisher site ↗")));
@@ -53,19 +53,18 @@ function refresh(){
   const focusGroup=activeFilter?.parentElement?.id;
   const focusText=activeFilter?.textContent;
   filters.replaceChildren(...categories.map(name=>filterButton(name,category,value=>{category=value;limit=pageSize;refresh()})));
-  $("game-modes").replaceChildren(...["All","In-app","Publisher sites"].map(name=>filterButton(name,mode,value=>{mode=value;limit=pageSize;refresh()})));
   const featured=$("game-featured");
-  featured.hidden=Boolean(search.value.trim()||category!=="All"||mode==="Publisher sites");
+  featured.hidden=Boolean(search.value.trim()||category!=="All");
   if(!featured.hidden){
-    $("featured-grid").replaceChildren(...["Drive Mad","Moto X3M","House of Hazards"].map(title=>games.find(g=>g.title===title&&g.embed)).filter(Boolean).map(renderCard));
+    $("featured-grid").replaceChildren(...["Moto X3M","Moto X3M Pool Party","Snake"].map(title=>games.find(g=>g.title===title&&g.embed)).filter(Boolean).map(renderCard));
   }
-  const visible=filterGames(search.value,category,favorites,recent,mode);
+  const visible=filterGames(search.value,category,favorites,recent);
   $("library-heading").textContent=category==="All"?"All games":category;
   $("game-count").textContent=visible.length+" "+(visible.length===1?"game":"games");
   $("game-more").hidden=visible.length<=limit;
   grid.replaceChildren(...visible.slice(0,limit).map(renderCard));
   $("game-empty").hidden=visible.length>0;
-  if(focusGroup==="game-filters"||focusGroup==="game-modes"){
+  if(focusGroup==="game-filters"){
     Array.from($(focusGroup).children).find(button=>button.textContent===focusText)?.focus();
   }
 }
@@ -75,7 +74,7 @@ function showPublisher(game){
   $("game-credit").textContent=game.provider;
   frameHost.hidden=true;frameHost.replaceChildren();
   $("game-fullscreen").hidden=true;$("game-reload").hidden=true;
-  $("game-website").textContent=game.cloud?"Play on Xbox ↗":"Open publisher site ↗";
+  $("game-website").hidden=false;$("game-website").textContent="Play on Xbox ↗";
   $("player-status").textContent=game.cloud?"Fortnite streams from Xbox Cloud Gaming in your browser. A Microsoft account is required. Availability and session limits are managed by Xbox.":"This game is available on the publisher's site rather than inside Bobert's Games.";
   library.hidden=true;player.hidden=false;$("game-back").focus();
 }
@@ -90,18 +89,16 @@ async function launch(game,external=false){
     active=game;
     frameHost.hidden=false;$("game-fullscreen").hidden=false;$("game-reload").hidden=false;
     const iframe=node("iframe");iframe.title=game.title+" by "+game.provider;
-    // Credentialless frame allows the authorized cross-origin embed without weakening
-    // the browser's global cross-origin isolation. No top navigation or popups.
-    iframe.setAttribute("credentialless","");
+    // The games document uses an ordinary cross-origin iframe so publisher
+    // games can use their own storage. Sandbox still denies popups and top navigation.
     iframe.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms");
     iframe.setAttribute("allow","fullscreen; autoplay");iframe.allowFullscreen=true;
-    iframe.referrerPolicy="no-referrer";iframe.src=url;
-    iframe.addEventListener("load",()=>{if(active===game&&frameHost.contains(iframe))$("player-status").textContent="If the game does not load, use Reload or open the publisher site."});
+    iframe.referrerPolicy="strict-origin-when-cross-origin";iframe.src=url;
     frameHost.replaceChildren(iframe);
     $("game-title").textContent=game.title;
-    $("game-website").textContent="Open publisher site ↗";
+    $("game-website").hidden=true;
     $("game-credit").textContent=(game.creator?game.creator+" · ":"")+game.provider;
-    $("player-status").textContent="Loading game… If it does not load, open the publisher site.";
+    $("player-status").textContent="The game loads inside this window. If it gets stuck, use Reload. Some publishers show an ad before the game.";
     library.hidden=true;player.hidden=false;
     $("game-back").focus();
   }catch(err){notice.textContent=err.message||"The game couldn't be opened."}

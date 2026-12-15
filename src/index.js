@@ -32,7 +32,10 @@ const fastify = Fastify({
 		return createServer()
 			.on("request", (req, res) => {
 				res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-				res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+				// Only the standalone game library needs regular third-party game frames.
+				// Keep cross-origin isolation on the browser/proxy and every other route.
+				const gamesPage = req.url?.split("?")[0] === "/games.html";
+				res.setHeader("Cross-Origin-Embedder-Policy", gamesPage ? "unsafe-none" : "require-corp");
 				handler(req, res);
 			})
 			.on("upgrade", (req, socket, head) => {
