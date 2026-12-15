@@ -17,10 +17,10 @@ export const games=Object.freeze([
   tibo("solitaire","Solitaire","Cards","♠", "linear-gradient(135deg,#145a50,#27896a)"),
   tibo("block-puzzle","Block Puzzle","Puzzle","▩","linear-gradient(135deg,#914f84,#5741a7)"),
 ].map(Object.freeze));
-export function filterGames(query="",category="All",favorites=[],recent=[]){
+export function filterGames(query="",category="All",favorites=[],recent=[],mode="All"){
   const q=query.trim().toLowerCase();
   const source=category==="Featured"?featuredGames:category==="Recent"?recent.map(id=>games.find(g=>g.id===id)).filter(Boolean):games;
-  return source.filter(g=>(category==="All"||category==="Featured"||category==="Recent"||category==="Favorites"&&favorites.includes(g.id)||g.category===category)&&
+  return source.filter(g=>(mode==="All"||mode==="In-app"&&Boolean(g.embed)||mode==="Publisher sites"&&!g.embed)&&(category==="All"||category==="Featured"||category==="Recent"||category==="Favorites"&&favorites.includes(g.id)||g.category===category)&&
     (!q||[g.title,g.category,g.provider,g.creator||""].some(s=>s.toLowerCase().includes(q))));
 }
 export async function checkGameURL(url,fetcher=fetch,title=""){
@@ -38,5 +38,6 @@ export async function checkGameURL(url,fetcher=fetch,title=""){
 export async function checkCatalogGame(game,external=false,fetcher=fetch){
   const target=game.embed&&!external?game.embed:game.url;
   if(game.provider==="Famobi")await checkGameURL("https://games.cdn.famobi.com/",fetcher,game.title);
+  if(target!==game.url)await checkGameURL(game.url,fetcher,game.title);
   return checkGameURL(target,fetcher,game.title);
 }
