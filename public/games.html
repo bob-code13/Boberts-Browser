@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="frame-src https://tibogames.com"><title>Bobert's Games</title><link rel="icon" href="/boberts-logo.png"><link rel="stylesheet" href="/bobert.css"><link rel="stylesheet" href="/games.css">
+<meta http-equiv="Content-Security-Policy" content="frame-src https://tibogames.com https://play.fancade.com https://play.famobi.com https://games.cdn.famobi.com"><title>Bobert's Games</title><link rel="icon" href="/boberts-logo.png"><link rel="stylesheet" href="/bobert.css"><link rel="stylesheet" href="/games.css">
 <script src="/design-system.js?v=6" defer></script><script src="/notifications.js?v=8" defer></script><script type="module" src="/games.js"></script></head>
 <body class="bb-app bb-games">
 <header class="games-header"><div class="brand"><img src="/boberts-logo.png" alt="">Bobert's Games</div><a class="back" href="/apps.html">← Back to Apps</a></header>
@@ -9,7 +9,7 @@
 <div class="games-hero"><div><h1>Games</h1><p>Find a favorite, or discover something new.</p></div><label class="games-search"><span aria-hidden="true">⌕</span><input id="game-search" type="search" placeholder="Search games" aria-label="Search games"></label></div>
 <nav id="game-filters" aria-label="Game categories"></nav>
 <p id="game-status" role="status" hidden></p>
-<div id="game-grid" class="games-grid"></div>
+<div class="games-results"><span id="game-count" aria-live="polite"></span></div><div id="game-grid" class="games-grid"></div><div class="games-more"><button id="game-more" type="button" hidden>Show more games</button></div>
 <p id="game-empty" hidden>No games match your search.</p>
 </section>
 <section id="game-player" hidden aria-labelledby="game-title">
@@ -18,3 +18,4 @@
 <div class="player-footer"><span id="game-credit"></span><button id="game-website" type="button">Open publisher site ↗</button></div>
 </section>
 </main></body></html>
+
