@@ -53,7 +53,7 @@ body.bb-games{margin:0;min-height:100vh;overflow:auto;background:var(--bb-panel)
 .player-bar,.player-footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 0}
 .player-bar{padding-top:0}
 .player-bar h1{flex:1;margin:0;font-size:24px;min-width:120px}
-#game-frame{width:min(100%,1180px);margin:auto;aspect-ratio:16/9;max-height:calc(100dvh - 200px);min-height:200px;background:#101827;border-radius:14px;overflow:hidden}
+#game-frame{width:min(100%,1180px);margin:auto;aspect-ratio:16/9;max-height:calc(100dvh - 260px);min-height:200px;background:#101827;border-radius:14px;overflow:hidden}
 #game-frame iframe{width:100%;height:100%;border:0;display:block}
 #game-frame:fullscreen{width:100%;height:100%;max-height:none;border-radius:0}
 .player-footer{justify-content:space-between;color:var(--bb-sub)}
@@ -65,3 +65,7 @@ body.bb-games{margin:0;min-height:100vh;overflow:auto;background:var(--bb-panel)
 html[data-bb-theme=dark] body.bb-games .games-search input#game-search{background:transparent;border:0;outline:none;box-shadow:none}
 html[data-bb-theme=dark] body.bb-games .games-search{background:var(--bb-field)}
 .bb-games button[aria-pressed=true]:not(.game-favorite){background:var(--bb-action);border-color:var(--bb-action);color:var(--bb-action-text)}
+
+.bb-games .player-footer{padding:2px 0 8px}
+.bb-games #player-status{margin:0 0 12px;font-size:13px}
+.bb-games #game-website{background:var(--bb-action);color:var(--bb-action-text);border-color:var(--bb-action)}
