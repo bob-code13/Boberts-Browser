@@ -20,10 +20,11 @@ test("catalog has fixed HTTPS publisher destinations and distinct categories",()
  for(const g of games){
   assert.equal(new URL(g.url).protocol,"https:");
   if(g.embed){const u=new URL(g.embed);
-    assert.ok(["https://tibogames.com","https://play.fancade.com","https://play.famobi.com"].includes(u.origin));
+    assert.ok(["https://tibogames.com","https://play.fancade.com","https://play.famobi.com","https://www.miniplay.com"].includes(u.origin));
     if(g.provider==="Tibo Games")assert.equal(u.pathname,"/embed/"+g.id+"/");
     if(g.provider==="Fancade"){assert.match(u.pathname,/^\/[A-F0-9]{16}$/);assert.ok(g.creator);}
     if(g.provider==="Famobi")assert.match(u.pathname,/^\/[a-z0-9-]+$/);
+    if(g.provider==="Miniplay")assert.equal(u.pathname,"/embed/"+g.id);
     assert.equal(u.search,"");}
  }
  assert.ok(games.length>=100);
@@ -31,7 +32,12 @@ test("catalog has fixed HTTPS publisher destinations and distinct categories",()
  assert.equal(games[0].title,"Drive Mad");
  assert.equal(games[0].embed,"https://play.fancade.com/5F084A0BCE06B710");
  assert.ok(games.some(g=>g.title==="Moto X3M"&&g.embed));
- for(const t of ["PolyTrack","House of Hazards"])assert.ok(games.some(g=>g.title===t&&!g.embed));
+ assert.ok(games.some(g=>g.title==="PolyTrack"&&!g.embed));
+ for(const t of ["House of Hazards","Getaway Shootout","Rooftop Snipers","Monkey Mart"])assert.ok(games.some(g=>g.title===t&&g.embed&&g.provider==="Miniplay"));
+ assert.equal(games.filter(g=>g.embed).length,121);
+ assert.ok(filterGames("","All",[],[],"In-app").every(g=>g.embed));
+ assert.ok(filterGames("","All",[],[],"Publisher sites").every(g=>!g.embed));
+ assert.deepEqual(filterGames("House of Hazards","Multiplayer",[],[],"In-app").map(g=>g.id),["house-of-hazards"]);
  assert.ok(filterGames("","Featured").length<games.length);
  assert.ok(games.some(g=>g.title==="Tetris"&&!g.embed));
  assert.deepEqual(filterGames("  snake ").map(g=>g.id),["snake"]);
@@ -74,4 +80,19 @@ test("game titles and documented redirect host are checked before launching",asy
  assert.equal(await checkCatalogGame(famobi,false,fetcher),famobi.embed);
  assert.deepEqual(requests,[{url:"https://games.cdn.famobi.com/",input:"Moto X3M"},{url:famobi.embed,input:"Moto X3M"}]);
  await assert.rejects(checkCatalogGame(famobi,false,async()=>({ok:true,json:async()=>({blocked:true,message:"Blocked"})})),/Blocked/);
+});
+
+test("embedded publisher games check both the publisher and embed and keep the original fallback",async()=>{
+ const game=games.find(g=>g.id==="house-of-hazards");
+ const requests=[];
+ const check=async(path,opts)=>{requests.push(JSON.parse(opts.body));return {ok:true,json:async()=>({blocked:false})}};
+ assert.equal(await checkCatalogGame(game,false,check),game.embed);
+ assert.deepEqual(requests,[{url:game.url,input:game.title},{url:game.embed,input:game.title}]);
+ requests.length=0;
+ assert.equal(await checkCatalogGame(game,true,check),game.url);
+ assert.deepEqual(requests,[{url:game.url,input:game.title}]);
+ await assert.rejects(checkCatalogGame(game,false,async(path,opts)=>({ok:true,json:async()=>({blocked:JSON.parse(opts.body).url===game.url,message:"Blocked"})})),/Blocked/);
+ assert.match(read("public/games.html"),/https:\/\/www\.miniplay\.com/);
+ assert.match(read("public/games.html"),/id="game-reload"/);
+ assert.match(read("public/games.js"),/game.embed\?launch\(game\):showPublisher\(game\)/);
 });
