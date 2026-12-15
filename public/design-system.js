@@ -3,10 +3,6 @@ const root=document.documentElement,media=matchMedia("(prefers-color-scheme: dar
 function pref(){try{return localStorage.getItem("bb-theme")||"auto"}catch{return "auto"}}
 function apply(){root.dataset.bbTheme=pref()==="auto"?(media.matches?"dark":"light"):pref()}
 apply();
-{
- const seasonalStyle=document.createElement("link");seasonalStyle.rel="stylesheet";seasonalStyle.href="/seasonal.css?v=5";document.head.append(seasonalStyle);
- import("/seasonal.js?v=4").then(({startSeasonal})=>startSeasonal()).catch(()=>{});
-}
 media.addEventListener("change",apply);window.addEventListener("storage",apply);
 // Active pages promptly respond to a revoked session or emergency shutdown.
 if(!document.body.classList.contains("bb-login")&&location.pathname!=="/login"&&location.pathname!=="/maintenance-admin"){

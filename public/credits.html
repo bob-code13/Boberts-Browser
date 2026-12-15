@@ -40,8 +40,6 @@ html[data-bb-theme=dark] :is(.back,.badge){background:#263443;border-color:#3949
 html[data-bb-theme=dark] :is(.eyebrow,.link,footer a,.creator .overline){color:#9bbfff}
 html[data-bb-theme=dark] :is(.back,.link):hover{color:white}
 </style>
-<link rel="stylesheet" href="/seasonal.css?v=4">
-<script type="module">import {startSeasonal} from "/seasonal.js?v=4"; startSeasonal();</script>
 <script>(()=>{const media=matchMedia("(prefers-color-scheme: dark)");function apply(){let pref="auto";try{pref=localStorage.getItem("bb-theme")||"auto"}catch{}document.documentElement.dataset.bbTheme=pref==="auto"?(media.matches?"dark":"light"):pref}apply();media.addEventListener("change",apply);window.addEventListener("storage",apply)})();</script>
 </head>
 <body class="bb-credits"><div class="container">
