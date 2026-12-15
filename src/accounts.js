@@ -28,7 +28,7 @@ try {
 if (!Array.isArray(db.activity)) db.activity = [];
 if (!Array.isArray(db.siteRules)) db.siteRules = [];
 if (!Array.isArray(db.feedback)) db.feedback = [];
-const reportContexts = new Set(["Browser", "Website navigation", "Safety check", "Messages", "Community Bulletin Board", "BobertGPT", "Calls", "Group calls", "Settings", "Apps", "Admin Dashboard", "Other"]);
+const reportContexts = new Set(["Browser", "Website navigation", "Safety check", "Messages", "Community Bulletin Board", "BobertGPT", "Calls", "Group calls", "Settings", "Apps", "Games", "Admin Dashboard", "Other"]);
 const REPORT_LIMIT = 500;
 db.maintenance = db.maintenance === true;
 setSiteRules(db.siteRules);
@@ -625,10 +625,3 @@ export function installAuth(fastify) {
     return reply.redirect("/admin");
   });
 }
-
-
-
-
-
-
-
