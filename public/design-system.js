@@ -2,7 +2,12 @@
 const root=document.documentElement,media=matchMedia("(prefers-color-scheme: dark)");
 function pref(){try{return localStorage.getItem("bb-theme")||"auto"}catch{return "auto"}}
 function apply(){root.dataset.bbTheme=pref()==="auto"?(media.matches?"dark":"light"):pref()}
-apply();media.addEventListener("change",apply);window.addEventListener("storage",apply);
+apply();
+if(!document.body.classList.contains("bb-login")){
+ const seasonalStyle=document.createElement("link");seasonalStyle.rel="stylesheet";seasonalStyle.href="/seasonal.css";document.head.append(seasonalStyle);
+ import("/seasonal.js").then(({startSeasonal})=>startSeasonal()).catch(()=>{});
+}
+media.addEventListener("change",apply);window.addEventListener("storage",apply);
 // Active pages promptly respond to a revoked session or emergency shutdown.
 if(!document.body.classList.contains("bb-login")&&location.pathname!=="/login"&&location.pathname!=="/maintenance-admin"){
  let checking=false;
@@ -27,7 +32,7 @@ if(!document.body.classList.contains("bb-login")&&location.pathname!=="/login"&&
 }
 // Reports are explicitly submitted by the user. Never collect raw errors, URLs or chat contents.
 if(!document.body.classList.contains("bb-login")){
- const contextByPage={"/":"Browser","/index.html":"Browser","/messages.html":"Messages","/community.html":"Community Bulletin Board","/bobertgpt.html":"BobertGPT","/calls.html":"Calls","/groups.html":"Group calls","/settings.html":"Settings","/apps.html":"Apps","/admin":"Admin Dashboard"};
+ const contextByPage={"/":"Browser","/index.html":"Browser","/messages.html":"Messages","/community.html":"Community Bulletin Board","/bobertgpt.html":"BobertGPT","/calls.html":"Calls","/groups.html":"Group calls","/settings.html":"Settings","/apps.html":"Apps","/games.html":"Games","/admin":"Admin Dashboard"};
  const pageContext=contextByPage[location.pathname]||"Other";
  let reportDialog;
  function openReport(type="feedback",context=pageContext){
@@ -81,5 +86,3 @@ const notify=button("Notifications",()=>show("Notifications")),settings=button("
 function updateUnread(){const n=window.bobertUnread?.total||0;notify.textContent=n?"Notifications ("+n+")":"Notifications"}window.addEventListener("bobert-unread",updateUnread);updateUnread();
 document.addEventListener("keydown",e=>{if(document.body.matches(".in-call,.direct,.finished,.call-only")||document.querySelector("#group-frame:not([hidden])")||!e.altKey||!e.shiftKey||e.ctrlKey||e.metaKey||e.target.closest("input,textarea,select,[contenteditable]"))return;const url={a:"/apps.html",m:"/messages.html",c:"/calls.html"}[e.key.toLowerCase()];if(url){e.preventDefault();location.href=url}});
 })();
-
-
