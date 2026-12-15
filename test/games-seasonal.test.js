@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {seasonFor,easterDate} from "../public/seasonal.js";
-import {games,filterGames,checkGameURL,checkCatalogGame} from "../public/games-catalog.js";
+import {games,filterGames,checkGameURL,checkCatalogGame,openCloudGame} from "../public/games-catalog.js";
 const date=(y,m,d)=>new Date(y,m-1,d,12);
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("seasonal calendar switches off outside holidays and handles moving dates",()=>{
@@ -97,4 +97,20 @@ test("Fortnite is a cloud-only publisher launch, searchable and subject to the e
  await assert.rejects(checkCatalogGame(game,true,async()=>({ok:true,json:async()=>({blocked:true,message:"Blocked"})})),/Blocked/);
  assert.match(read("public/games.js"),/"Cloud Gaming"/);
  assert.match(read("public/games.js"),/Play on Xbox/);
+});
+
+test("cloud launch reserves a separate tab before verification and closes it on denial",async()=>{
+ const game=games.find(g=>g.id==="fortnite"),events=[];
+ const popup={opener:{},document:{body:{}},closed:false,location:{replace(url){events.push(["navigate",url])}},close(){this.closed=true;events.push(["close"])}};
+ const opener=(url,target)=>{events.push(["open",url,target]);return popup};
+ const allow=async(path,opts)=>{events.push(["check",JSON.parse(opts.body)]);return {ok:true,json:async()=>({blocked:false})}};
+ assert.equal(await openCloudGame(game,opener,allow),game.url);
+ assert.equal(popup.opener,null);
+ assert.deepEqual(events,[["open","about:blank","_blank"],["check",{url:game.url,input:"Fortnite"}],["navigate",game.url]]);
+ events.length=0;
+ const deny=async()=>({ok:true,json:async()=>({blocked:true,message:"Custom admin ban"})});
+ await assert.rejects(openCloudGame(game,opener,deny),/Custom admin ban/);
+ assert.equal(popup.closed,true);
+ assert.deepEqual(events,[["open","about:blank","_blank"],["close"]]);
+ await assert.rejects(openCloudGame(game,()=>null,allow),/Allow pop-ups/);
 });
