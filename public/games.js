@@ -1,8 +1,8 @@
-import {games,filterGames,checkCatalogGame} from "./games-catalog.js";
+import {games,filterGames,checkCatalogGame} from "./games-catalog.js?v=3";
 const $=id=>document.getElementById(id);
 const library=$("game-library"),player=$("game-player"),grid=$("game-grid"),filters=$("game-filters"),search=$("game-search"),status=$("game-status"),frameHost=$("game-frame");
 let active=null,category="All",mode="All",favorites=[],recent=[],storageKey="",launching=false;
-const categories=["All","Featured","Racing","Platformers","Multiplayer","Sports","Action","Strategy","Arcade","Puzzle","Board","Cards","Favorites","Recent"];
+const categories=["All","Featured","Cloud Gaming","Racing","Platformers","Multiplayer","Sports","Action","Strategy","Arcade","Puzzle","Board","Cards","Favorites","Recent"];
 const pageSize=36;let limit=pageSize;
 function save(){try{if(storageKey)localStorage.setItem(storageKey,JSON.stringify({favorites,recent}))}catch{}}
 async function load(){
@@ -27,13 +27,13 @@ function filterButton(name,current,onClick){
 function renderCard(game){
   const card=node("article","game-card"),open=node("button","game-open");
   open.type="button";open.onclick=()=>game.embed?launch(game):showPublisher(game);
-  open.setAttribute("aria-label",game.title+(game.embed?", play here":", publisher site"));
+  open.setAttribute("aria-label",game.title+(game.embed?", play here":game.cloud?", cloud gaming on Xbox":", publisher site"));
   const cover=node("span","game-cover");cover.style.setProperty("--cover",game.cover);
   const glyph=node("span","game-glyph",game.glyph);glyph.setAttribute("aria-hidden","true");cover.append(glyph);
   if(game.thumbnail){const img=node("img","game-thumbnail");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.crossOrigin="anonymous";img.onload=()=>{img.classList.add("loaded");glyph.hidden=true};img.onerror=()=>img.remove();img.src=game.thumbnail;cover.append(img)}
   const play=node("span","game-play",game.embed?"▶":"↗");play.setAttribute("aria-hidden","true");cover.append(play);
   const copy=node("span","game-copy");
-  copy.append(node("span","game-name",game.title),node("span","game-meta",game.category+" · "+(game.embed?"Play here":"Publisher site ↗")));
+  copy.append(node("span","game-name",game.title),node("span","game-meta",game.category+" · "+(game.embed?"Play here":game.cloud?"Xbox ↗":"Publisher site ↗")));
   open.append(cover,copy);
   const favorite=node("button","game-favorite",favorites.includes(game.id)?"★":"☆");
   favorite.type="button";favorite.dataset.favorite=game.id;
@@ -75,7 +75,8 @@ function showPublisher(game){
   $("game-credit").textContent=game.provider;
   frameHost.hidden=true;frameHost.replaceChildren();
   $("game-fullscreen").hidden=true;$("game-reload").hidden=true;
-  $("player-status").textContent="This game is available on the publisher's site rather than inside Bobert's Games.";
+  $("game-website").textContent=game.cloud?"Play on Xbox ↗":"Open publisher site ↗";
+  $("player-status").textContent=game.cloud?"Fortnite streams from Xbox Cloud Gaming in your browser. A Microsoft account is required. Availability and session limits are managed by Xbox.":"This game is available on the publisher's site rather than inside Bobert's Games.";
   library.hidden=true;player.hidden=false;$("game-back").focus();
 }
 async function launch(game,external=false){
@@ -98,6 +99,7 @@ async function launch(game,external=false){
     iframe.addEventListener("load",()=>{if(active===game&&frameHost.contains(iframe))$("player-status").textContent="If the game does not load, use Reload or open the publisher site."});
     frameHost.replaceChildren(iframe);
     $("game-title").textContent=game.title;
+    $("game-website").textContent="Open publisher site ↗";
     $("game-credit").textContent=(game.creator?game.creator+" · ":"")+game.provider;
     $("player-status").textContent="Loading game… If it does not load, open the publisher site.";
     library.hidden=true;player.hidden=false;

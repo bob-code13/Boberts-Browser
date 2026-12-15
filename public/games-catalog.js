@@ -6,6 +6,7 @@ function tibo(id,title,category,glyph,cover){
 }
 export const games=Object.freeze([
   ...featuredGames,
+  {id:"fortnite",title:"Fortnite",category:"Cloud Gaming",glyph:"☁",cover:"linear-gradient(135deg,#125c44,#156baf)",provider:"Xbox Cloud Gaming",url:"https://play.xbox.com/en-us/products/BT5P2X999VH2/fortnite",cloud:true},
   ...communityGames,
   tibo("snake","Snake","Arcade","🐍","linear-gradient(135deg,#155d42,#3c9b59)"),
   {id:"tetris",title:"Tetris",category:"Puzzle",glyph:"▦",cover:"linear-gradient(135deg,#253f91,#883eb3)",provider:"Official Tetris",url:"https://play.tetris.com/games/"},
