@@ -233,7 +233,7 @@ export function installAuth(fastify) {
     }
     if(path==="/maintenance-admin"&&["GET","POST"].includes(req.method))return;
     reply.header("Cache-Control", path.startsWith("/human/models/") ? "public, max-age=86400" : "no-store");
-    if (path === "/login" || path === "/boberts-logo.png" || path === "/favicon.ico" || path === "/bobert.css" || path === "/design-system.js" || path === "/push-worker.js") return;
+    if (path === "/login" || path === "/boberts-logo.png" || path === "/favicon.ico" || path === "/bobert.css" || path === "/design-system.js" || path === "/seasonal.css" || path === "/seasonal.js" || path === "/push-worker.js") return;
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/face-login.js" || path.startsWith("/human/") || path === "/api/face/status")) return;
     if (req.method === "POST" && path === "/api/face/login") return;
     if ((req.method === "GET" || req.method === "HEAD") && (path === "/robots.txt" || path === "/sitemap.xml")) return;
