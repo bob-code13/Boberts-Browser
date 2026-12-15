@@ -14,6 +14,15 @@ if(!document.body.classList.contains("bb-login")&&location.pathname!=="/login"&&
   }catch{}finally{checking=false;}
  }
  checkSession();setInterval(checkSession,5000);
+ // Reconcile existing opt-in subscriptions on account changes without requesting permission.
+ if(navigator.serviceWorker&&location.pathname!=="/settings.html"){
+  (async()=>{try{const device=localStorage.getItem("bb-push-device");if(!device)return;
+   const scope=new URL("/push-notifications/",location.origin).href,reg=await navigator.serviceWorker.getRegistration(scope);
+   if(reg?.scope!==scope)return;const sub=await reg.pushManager.getSubscription();if(!sub)return;
+   const res=await fetch("/api/push/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({device,endpoint:sub.endpoint})});
+   if(res.ok&&!(await res.json()).enabled)await sub.unsubscribe();
+  }catch{}})();
+ }
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkSession();});
 }
 // Reports are explicitly submitted by the user. Never collect raw errors, URLs or chat contents.
@@ -65,11 +74,12 @@ const panel=document.createElement("dialog");panel.className="bb-panel";
 function button(label,fn){const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=fn;return b}
 function show(kind){panel.replaceChildren();const title=document.createElement("h2");title.textContent=kind;panel.append(title);
 if(kind==="Settings"){const label=document.createElement("label");label.textContent="Appearance ";const s=document.createElement("select");for(const [v,t] of [["auto","System"],["light","Light"],["dark","Dark"]]){const o=new Option(t,v);s.add(o)}s.value=pref();s.onchange=()=>{try{localStorage.setItem("bb-theme",s.value)}catch{}apply()};label.append(s);panel.append(label);const hint=document.createElement("p");hint.textContent="Shortcuts: Alt+Shift+A Apps, Alt+Shift+M Messages, Alt+Shift+C Calls.";panel.append(hint)}
-else if(kind==="Notifications"){const data=window.bobertUnread;const p=document.createElement("p");p.textContent=data?data.total+" unread private messages":"Notifications are loading.";panel.append(p);for(const m of (data?.latest||[]).slice().reverse()){const a=document.createElement("a");a.href="/messages.html?peer="+encodeURIComponent(m.from);a.textContent="Message from "+m.name;panel.append(a)}}
+else if(kind==="Notifications"){const manage=document.createElement("a");manage.href="/settings.html#notification-settings";manage.textContent="Desktop notification settings";panel.append(manage);const data=window.bobertUnread;const p=document.createElement("p");p.textContent=data?data.total+" unread private messages":"Notifications are loading.";panel.append(p);for(const m of (data?.latest||[]).slice().reverse()){const a=document.createElement("a");a.href="/messages.html?peer="+encodeURIComponent(m.from);a.textContent="Message from "+m.name;panel.append(a)}}
 else{for(const [name,url] of [["Browser","/"],["Apps","/apps.html"],["Messages","/messages.html"],["Calls","/calls.html"],["BobertGPT","/bobertgpt.html"]]){const a=document.createElement("a");a.href=url;a.textContent=name;panel.append(a)}}
 panel.append(button("Close",()=>panel.close()));if(!panel.open)panel.showModal()}
-const notify=button("Notifications",()=>show("Notifications")),settings=button("Settings",()=>location.href="/settings.html");const host=document.querySelector("#profile-menu");if(host){tools.classList.add("bb-profile-tools");tools.append(notify,settings,button("User Feedback",()=>window.bbReports?.open("feedback")));host.insertBefore(tools,host.querySelector('form[action="/logout"]'));document.body.append(panel);}else{panel.remove();}
+const notify=button("Notifications",()=>show("Notifications")),settings=button("Settings",()=>location.href="/settings.html");const host=document.querySelector("#profile-menu");if(host){try{const device=localStorage.getItem("bb-push-device");if(device){const logoutForm=host.querySelector('form[action="/logout"]');if(logoutForm){const input=document.createElement("input");input.type="hidden";input.name="pushDevice";input.value=device;logoutForm.append(input);}}}catch{}tools.classList.add("bb-profile-tools");tools.append(notify,settings,button("User Feedback",()=>window.bbReports?.open("feedback")));host.insertBefore(tools,host.querySelector('form[action="/logout"]'));document.body.append(panel);}else{panel.remove();}
 function updateUnread(){const n=window.bobertUnread?.total||0;notify.textContent=n?"Notifications ("+n+")":"Notifications"}window.addEventListener("bobert-unread",updateUnread);updateUnread();
 document.addEventListener("keydown",e=>{if(document.body.matches(".in-call,.direct,.finished,.call-only")||document.querySelector("#group-frame:not([hidden])")||!e.altKey||!e.shiftKey||e.ctrlKey||e.metaKey||e.target.closest("input,textarea,select,[contenteditable]"))return;const url={a:"/apps.html",m:"/messages.html",c:"/calls.html"}[e.key.toLowerCase()];if(url){e.preventDefault();location.href=url}});
 })();
+
 
