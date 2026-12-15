@@ -96,3 +96,21 @@ test("embedded publisher games check both the publisher and embed and keep the o
  assert.match(read("public/games.html"),/id="game-reload"/);
  assert.match(read("public/games.js"),/game.embed\?launch\(game\):showPublisher\(game\)/);
 });
+
+test("Fortnite is a cloud-only publisher launch, searchable and subject to the existing safety check",async()=>{
+ const game=games.find(g=>g.id==="fortnite");
+ assert.equal(game.provider,"Xbox Cloud Gaming");
+ assert.equal(game.cloud,true);
+ assert.equal(game.embed,undefined);
+ assert.equal(game.url,"https://play.xbox.com/en-us/products/BT5P2X999VH2/fortnite");
+ assert.deepEqual(filterGames("","Cloud Gaming"),[game]);
+ assert.deepEqual(filterGames("fortnite","All",[],[],"In-app"),[]);
+ assert.deepEqual(filterGames("fortnite","All",[],[],"Publisher sites"),[game]);
+ const requests=[];
+ const fetcher=async(path,opts)=>{assert.equal(path,"/api/site-check");requests.push(JSON.parse(opts.body));return {ok:true,json:async()=>({blocked:false})}};
+ assert.equal(await checkCatalogGame(game,true,fetcher),game.url);
+ assert.deepEqual(requests,[{url:game.url,input:"Fortnite"}]);
+ await assert.rejects(checkCatalogGame(game,true,async()=>({ok:true,json:async()=>({blocked:true,message:"Blocked"})})),/Blocked/);
+ assert.match(read("public/games.js"),/"Cloud Gaming"/);
+ assert.match(read("public/games.js"),/Play on Xbox/);
+});
