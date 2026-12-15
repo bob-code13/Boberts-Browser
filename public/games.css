@@ -61,3 +61,7 @@ body.bb-games{margin:0;min-height:100vh;overflow:auto;background:var(--bb-panel)
 @media(max-width:800px){.featured-grid{grid-template-columns:1fr 1fr}.featured-grid .game-card:first-child{grid-column:1/-1}.featured-grid .game-cover{height:180px}.featured-grid .game-card:first-child .game-cover{height:220px}}
 @media(max-width:600px){.games-hero{align-items:stretch;flex-direction:column;gap:15px}.games-search{width:100%}.games-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.featured-grid{gap:10px}.featured-grid .game-cover{height:120px}.featured-grid .game-card:first-child .game-cover{height:185px}.featured-grid .game-name{font-size:16px}.game-meta{font-size:11px}.game-cover .game-glyph{font-size:44px}.player-bar h1{font-size:18px}.bb-games .games-main{padding-top:24px}.game-modes{width:100%}.game-modes button{flex:1}.bb-games .brand{font-size:15px}.bb-games .brand img{width:30px;height:30px}}
 @media(prefers-reduced-motion:reduce){.game-card{transition:none}.game-card:hover{transform:none}}
+/* Match the shared field tokens without painting a second box inside search. */
+html[data-bb-theme=dark] body.bb-games .games-search input#game-search{background:transparent;border:0;outline:none;box-shadow:none}
+html[data-bb-theme=dark] body.bb-games .games-search{background:var(--bb-field)}
+.bb-games button[aria-pressed=true]:not(.game-favorite){background:var(--bb-action);border-color:var(--bb-action);color:var(--bb-action-text)}
