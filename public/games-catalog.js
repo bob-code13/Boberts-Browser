@@ -1,4 +1,4 @@
-import {featuredGames,communityGames} from "./game-library.js";
+import {featuredGames,communityGames} from "./game-library.js?v=3";
 // Publisher-authorized embeds, not game files hosted or recreated by Bobert.
 // Source: https://tibogames.com/free-games-for-websites/
 function tibo(id,title,category,glyph,cover){
