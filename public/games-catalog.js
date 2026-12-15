@@ -1,26 +1,13 @@
-import {featuredGames,communityGames} from "./game-library.js";
-// Publisher-authorized embeds, not game files hosted or recreated by Bobert.
-// Source: https://tibogames.com/free-games-for-websites/
-function tibo(id,title,category,glyph,cover){
-  return {id,title,category,glyph,cover,provider:"Tibo Games",url:"https://tibogames.com/"+id+"/",embed:"https://tibogames.com/embed/"+id+"/"};
-}
+import {featuredGames,communityGames} from "./game-library.js?v=4";
 export const games=Object.freeze([
   ...featuredGames,
-  {id:"fortnite",title:"Fortnite",category:"Cloud Gaming",glyph:"☁",cover:"linear-gradient(135deg,#125c44,#156baf)",provider:"Xbox Cloud Gaming",url:"https://play.xbox.com/en-us/products/BT5P2X999VH2/fortnite",cloud:true},
   ...communityGames,
-  tibo("snake","Snake","Arcade","🐍","linear-gradient(135deg,#155d42,#3c9b59)"),
-  {id:"tetris",title:"Tetris",category:"Puzzle",glyph:"▦",cover:"linear-gradient(135deg,#253f91,#883eb3)",provider:"Official Tetris",url:"https://play.tetris.com/games/"},
-  {id:"2048-classic",title:"2048",category:"Puzzle",glyph:"2048",cover:"linear-gradient(135deg,#a96023,#e6a653)",provider:"Original 2048",url:"https://classic.play2048.co/"},
-  tibo("bubble-shooter","Bubble Shooter","Arcade","🫧","linear-gradient(135deg,#2364ab,#8b53be)"),
-  tibo("brick-breaker","Brick Breaker","Arcade","◈","linear-gradient(135deg,#b34555,#e6984b)"),
-  {id:"chess",title:"Chess",category:"Board",glyph:"♞",cover:"linear-gradient(135deg,#283443,#62768a)",provider:"Lichess",url:"https://lichess.org/"},
-  tibo("minesweeper","Minesweeper","Puzzle","🚩","linear-gradient(135deg,#2f5d79,#509cc3)"),
-  tibo("solitaire","Solitaire","Cards","♠", "linear-gradient(135deg,#145a50,#27896a)"),
-  tibo("block-puzzle","Block Puzzle","Puzzle","▩","linear-gradient(135deg,#914f84,#5741a7)"),
+  {id:"fortnite",title:"Fortnite",category:"Cloud Gaming",cover:"linear-gradient(135deg,#125c44,#156baf)",provider:"Xbox Cloud Gaming",url:"https://play.xbox.com/en-us/products/BT5P2X999VH2/fortnite",thumbnail:"https://store-images.s-microsoft.com/image/apps.1768.70702278257994163.557d3957-ee83-46b3-8b3d-29aed65fd4dc.c5a144b8-7286-470a-b936-0b14601e85b6",cloud:true},
 ].map(Object.freeze));
 export function filterGames(query="",category="All",favorites=[],recent=[],mode="All"){
   const q=query.trim().toLowerCase();
-  const source=category==="Featured"?featuredGames:category==="Recent"?recent.map(id=>games.find(g=>g.id===id)).filter(Boolean):games;
+  const pool=category==="Cloud Gaming"||mode==="Publisher sites"?games.filter(g=>g.cloud):games.filter(g=>g.embed);
+  const source=category==="Featured"?featuredGames:category==="Recent"?recent.map(id=>pool.find(g=>g.id===id)).filter(Boolean):pool;
   return source.filter(g=>(mode==="All"||mode==="In-app"&&Boolean(g.embed)||mode==="Publisher sites"&&!g.embed)&&(category==="All"||category==="Featured"||category==="Recent"||category==="Favorites"&&favorites.includes(g.id)||g.category===category)&&
     (!q||[g.title,g.category,g.provider,g.creator||""].some(s=>s.toLowerCase().includes(q))));
 }
