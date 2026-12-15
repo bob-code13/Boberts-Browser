@@ -29,3 +29,23 @@ export async function checkCatalogGame(game,external=false,fetcher=fetch){
   if(target!==game.url)await checkGameURL(game.url,fetcher,game.title);
   return checkGameURL(target,fetcher,game.title);
 }
+
+// Reserve a tab during the user's click (before awaiting the safety check).
+// Only navigate after the existing server-side policy approves the fixed URL.
+export async function openCloudGame(game,openTab,fetcher=fetch){
+  if(!game.cloud||!games.includes(game))throw new Error("Unknown cloud game.");
+  const popup=openTab("about:blank","_blank");
+  if(!popup)throw new Error("Allow pop-ups for Bobert's Games, then try again.");
+  try{
+    popup.opener=null;
+    popup.document.title="Checking availability…";
+    popup.document.body.textContent="Checking game availability…";
+    const url=await checkCatalogGame(game,true,fetcher);
+    if(popup.closed)throw new Error("The Xbox tab was closed. Try again.");
+    popup.location.replace(url);
+    return url;
+  }catch(err){
+    if(!popup.closed)popup.close();
+    throw err;
+  }
+}

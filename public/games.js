@@ -1,4 +1,4 @@
-import {games,filterGames,checkCatalogGame} from "./games-catalog.js?v=4";
+import {games,filterGames,checkCatalogGame,openCloudGame} from "./games-catalog.js?v=5";
 const $=id=>document.getElementById(id);
 const library=$("game-library"),player=$("game-player"),grid=$("game-grid"),filters=$("game-filters"),search=$("game-search"),status=$("game-status"),frameHost=$("game-frame");
 let active=null,category="All",favorites=[],recent=[],storageKey="",launching=false;
@@ -74,8 +74,8 @@ function showPublisher(game){
   $("game-credit").textContent=game.provider;
   frameHost.hidden=true;frameHost.replaceChildren();
   $("game-fullscreen").hidden=true;$("game-reload").hidden=true;
-  $("game-website").hidden=false;$("game-website").textContent="Play on Xbox ↗";
-  $("player-status").textContent=game.cloud?"Fortnite streams from Xbox Cloud Gaming in your browser. A Microsoft account is required. Availability and session limits are managed by Xbox.":"This game is available on the publisher's site rather than inside Bobert's Games.";
+  $("game-website").hidden=false;$("game-website").textContent="Play on Xbox (new tab) ↗";
+  $("player-status").textContent=game.cloud?"Fortnite opens Xbox Cloud Gaming in a separate tab. Sign in on the official Microsoft page to play. Bobert’s Games will remain open. No Xbox Game Pass subscription is required; Xbox manages availability.":"This game is available on the publisher's site rather than inside Bobert's Games.";
   library.hidden=true;player.hidden=false;$("game-back").focus();
 }
 async function launch(game,external=false){
@@ -83,6 +83,12 @@ async function launch(game,external=false){
   const playing=Boolean(game.embed&&!external);
   const notice=player.hidden?status:$("player-status");notice.hidden=false;notice.textContent="Checking availability…";
   try{
+    if(game.cloud){
+      await openCloudGame(game,(url,target)=>window.open(url,target));
+      updateRecent(game);
+      notice.textContent="Xbox opened in a new tab. Sign in there to play Fortnite.";
+      return;
+    }
     const url=await checkCatalogGame(game,external);
     updateRecent(game);
     if(!playing){location.assign(url);return}

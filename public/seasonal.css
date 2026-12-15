@@ -1,6 +1,6 @@
 /* Full seasonal skins. All controls share the active palette, never proxy content. */
 html[data-bb-season=christmas]{
- --holiday-name:"Merry Christmas";--holiday-main:#17634d;--holiday-second:#a52d3c;--holiday-gold:#d5a241;--holiday-deep:#123d32;--holiday-light:#edf6ee;--holiday-card:#fffdf6;--holiday-ink:#18392f;--holiday-cloud:#f8e8e5;--holiday-dark:#102920;--holiday-dark-card:#183d30;--holiday-dark-soft:#294d3b;--holiday-dark-ink:#f5f5e9;--holiday-motif:"✦ ❄ ✦";--holiday-pattern:repeating-linear-gradient(135deg,#ffffff00 0 10px,#a52d3c28 10px 15px,#ffffff00 15px 25px,#17634d28 25px 30px)
+ --holiday-name:"Merry Christmas";--holiday-main:#17634d;--holiday-second:#a52d3c;--holiday-gold:#d5a241;--holiday-deep:#123d32;--holiday-light:#edf6ee;--holiday-card:#fffdf6;--holiday-ink:#18392f;--holiday-cloud:#f8e8e5;--holiday-dark:#102920;--holiday-dark-card:#19392f;--holiday-dark-soft:#28493d;--holiday-dark-ink:#f5f5e9;--holiday-motif:"✦ ❄ ✦";--holiday-pattern:repeating-linear-gradient(135deg,#ffffff00 0 10px,#a52d3c28 10px 15px,#ffffff00 15px 25px,#17634d28 25px 30px)
 }
 html[data-bb-season=new-year]{
  --holiday-name:"Happy New Year";--holiday-main:#5843ad;--holiday-second:#ae741d;--holiday-gold:#f2c66b;--holiday-deep:#292449;--holiday-light:#f3efff;--holiday-card:#fffcf5;--holiday-ink:#292449;--holiday-cloud:#e8e0ff;--holiday-dark:#1b1932;--holiday-dark-card:#2c274a;--holiday-dark-soft:#413b64;--holiday-dark-ink:#f8f2ff;--holiday-motif:"✦ ✧ ✦";--holiday-pattern:repeating-conic-gradient(from 45deg,#d6b56833 0 12deg,transparent 12deg 35deg)
@@ -65,23 +65,36 @@ html[data-bb-season] body.bb-browser :is(.homepage,.tab-home){
  background-color:var(--bb-page);color:var(--bb-text);
  background-image:radial-gradient(ellipse at 50% 40%,var(--bb-bg) 10%,transparent 68%),linear-gradient(155deg,var(--bb-page) 15%,var(--bb-soft) 100%);
 }
-/* Separate the illustration from the logo: an elegant greeting and festive
-   framing, not an overlay on the brand or on any user controls. */
+/* Keep the original wordmark and homepage geometry; the season supplies
+   the palette and edge artwork, not a separate page layout. */
 html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .wordmark::after{
- content:var(--holiday-name);display:block;position:static;margin:12px auto 0;width:auto;height:auto;clip-path:none;transform:none;filter:none;background:none;
- color:var(--bb-link);font:700 clamp(23px,3.4vw,42px)/1.2 Georgia,serif;letter-spacing:-.03em;text-align:center;
+ content:var(--holiday-name);display:block;position:static;margin:-10px auto 0;
+ width:auto;height:auto;clip-path:none;transform:none;filter:none;background:none;
+ color:var(--bb-link);font:600 clamp(19px,2.4vw,29px)/1.35 Georgia,serif;
+ letter-spacing:0;text-align:center;
 }
-html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .wordmark::before{
- content:var(--holiday-motif);display:block;position:static;margin:0 auto 12px;color:var(--holiday-gold);font:700 clamp(18px,3vw,30px)/1.1 Georgia,serif;letter-spacing:.35em;text-align:center
-}
+html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .wordmark::before{content:none}
+html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .wordmark{margin:0 0 32px}
 html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .search-box{
- border:2px solid var(--holiday-main);box-shadow:0 12px 36px color-mix(in srgb,var(--holiday-main) 18%,transparent);
+ border:1px solid var(--bb-border);border-radius:999px;background:var(--bb-field);
+ box-shadow:0 6px 22px color-mix(in srgb,var(--holiday-deep) 13%,transparent);
+ min-height:54px;gap:12px;padding:5px 10px 5px 18px;
 }
-/* Full-width seasonal trim, painted into the top edge without taking layout
-   space; no moving overlays or visual obstruction. */
-html[data-bb-season] body.bb-browser :is(.homepage,.tab-home),
+html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .search-box:focus-within{
+ border-color:var(--bb-focus);outline:2px solid var(--bb-focus);outline-offset:2px;
+}
+html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .search-box input,
+html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .search-box input:focus-visible{
+ border:0;outline:none;box-shadow:none;background:transparent;border-radius:0;padding:8px 0;
+}
+html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .search-box svg{color:var(--bb-sub);flex:none}
+html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .search-box button{
+ border:0;min-width:38px;height:38px;border-radius:50%;padding:0;
+ background:var(--holiday-main);color:white;display:grid;place-items:center;font:600 18px system-ui,sans-serif;flex:none
+}
+html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .search-box button:hover{background:var(--holiday-deep);color:white}
 html[data-bb-season] body:is(.bb-app,.bb-settings,.bb-admin):not(.in-call):not(.call-only):not(.direct):not(.finished) > header{
- border-image:var(--holiday-pattern) 1;box-shadow:inset 0 4px 0 var(--holiday-gold)
+ box-shadow:inset 0 -1px 0 var(--holiday-gold)
 }
 /* Holiday scenes occupy the outer edges while the center remains clear. */
 html[data-bb-season=halloween] body.bb-browser :is(.homepage,.tab-home){
@@ -91,7 +104,7 @@ html[data-bb-season] body.bb-app :is(.game-card,.app[href],.board-card,.metric){
 html[data-bb-season] body.bb-app .game-cover{box-shadow:inset 0 -3px var(--holiday-gold)}
 html[data-bb-season] body.bb-games .games-search input#game-search{background:transparent}
 html[data-bb-season] body.bb-app .msg.mine small{color:white}
-@media(max-width:600px){html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .wordmark::after{margin-top:8px}}
+
 @media(forced-colors:active){html[data-bb-season] body.bb-browser :is(.homepage,.tab-home){background-image:none}}
 
 html[data-bb-season] body.bb-login{
@@ -103,41 +116,54 @@ html[data-bb-season] body.bb-login main{
 }
 html[data-bb-season] body.bb-login main h1::after{content:var(--holiday-name);display:block;font:700 20px Georgia,serif;margin-top:7px;color:var(--bb-link)}
 html[data-bb-season] body.bb-admin main > header{border-bottom:3px solid var(--holiday-gold);padding-bottom:12px}
-/* Decorative garland along the new-tab top edge, not on the logo. */
-html[data-bb-season] body.bb-browser :is(.homepage,.tab-home)::before{
- content:"";position:absolute;inset:0 0 auto;height:22px;pointer-events:none;
- background:radial-gradient(circle at 14px 13px,var(--holiday-gold) 0 4px,transparent 4.5px),
- radial-gradient(circle at 42px 13px,var(--holiday-second) 0 4px,transparent 4.5px),
- radial-gradient(ellipse at 28px 0,var(--holiday-main) 0 70%,transparent 73%);
- background-size:56px 22px;opacity:.9;
-}
+/* The full-width footer is a real grid row, anchored to the bottom on
+   tall screens and reachable by scrolling on short ones. */
 html[data-bb-season] body.bb-browser :is(.homepage,.tab-home){isolation:isolate}
-html[data-bb-season] body.bb-browser .homepage{position:relative}
-html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .wordmark{position:relative}
-html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .search-box{position:relative}
-@media(forced-colors:active){html[data-bb-season] body.bb-browser :is(.homepage,.tab-home)::before{display:none}}
- 
-/* Full-page seasonal illustration: six scaled objects form two corner scenes.
-   Nothing intercepts mouse or keyboard interaction, even on small screens. */
+html[data-bb-season] body.bb-browser .homepage{position:relative;align-items:center;padding:90px 24px 55px}
+html[data-bb-season] body.bb-browser .homepage .hero{margin:0}
+html[data-bb-season] body.bb-browser .tab-home{
+ display:grid;grid-template-rows:minmax(min-content,1fr) auto;
+ align-items:stretch;justify-items:stretch;place-content:stretch;
+ padding:0;overflow-y:auto;
+}
+html[data-bb-season] body.bb-browser .tab-home > .tab-home-inner{
+ align-self:center;justify-self:center;margin:0;width:min(calc(100% - 48px),746px);
+ padding:clamp(85px,13vh,140px) 0 35px;text-align:center;position:relative;z-index:1
+}
+html[data-bb-season] body.bb-browser .tab-home > .tab-home-footer{
+ position:relative;inset:auto;z-index:2;align-self:end;width:100%;
+ background:var(--bb-page);color:var(--bb-sub);border-color:var(--bb-border)
+}
+html[data-bb-season] body.bb-browser .site-footer{background:var(--bb-page);color:var(--bb-sub)}
+/* Decorative layers never intercept clicks, scrolling or keyboard focus. */
 .seasonal-scene{display:none}
 html[data-bb-season] body.bb-browser .seasonal-scene{
  display:block;position:absolute;inset:0 0 56px;overflow:hidden;pointer-events:none;z-index:0
 }
-html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) :is(.hero,.tab-home-inner,.tab-home-footer){position:relative;z-index:1}
-html[data-bb-season] body.bb-browser .tab-home-footer{position:absolute}
+html[data-bb-season] body.bb-browser .homepage .hero{position:relative;z-index:1}
 .seasonal-object{display:block;position:absolute;bottom:0;left:0;width:clamp(50px,11vw,170px);height:clamp(50px,11vw,170px);background:var(--holiday-gold)}
 .seasonal-object:nth-child(2){left:8%;bottom:2%;width:clamp(38px,8vw,115px);height:clamp(38px,8vw,115px);background:var(--holiday-second)}
 .seasonal-object:nth-child(3){left:16%;bottom:0;width:clamp(30px,5vw,78px);height:clamp(30px,5vw,78px);background:var(--holiday-main)}
 .seasonal-object:nth-child(4){left:auto;right:0}
 .seasonal-object:nth-child(5){left:auto;right:8%;bottom:2%;width:clamp(38px,8vw,115px);height:clamp(38px,8vw,115px);background:var(--holiday-second)}
 .seasonal-object:nth-child(6){left:auto;right:16%;width:clamp(30px,5vw,78px);height:clamp(30px,5vw,78px);background:var(--holiday-main)}
-html[data-bb-season=christmas] .seasonal-object:nth-child(1),html[data-bb-season=christmas] .seasonal-object:nth-child(4){
- height:clamp(100px,22vw,330px);width:clamp(68px,15vw,210px);
- background:radial-gradient(circle at 32% 57%,#f4c978 0 3.2%,transparent 3.8%),radial-gradient(circle at 67% 67%,#a93642 0 3.6%,transparent 4.2%),radial-gradient(circle at 47% 38%,#f9e9b2 0 2.8%,transparent 3.2%),radial-gradient(circle at 48% 76%,#f9e9b2 0 3.4%,transparent 4%),linear-gradient(0deg,#89603b 0 10%,#1c6048 10% 45%,#267958 45% 70%,#3d9670 70% 100%);
- clip-path:polygon(50% 0,73% 31%,64% 31%,88% 55%,76% 55%,100% 87%,58% 87%,58% 100%,42% 100%,42% 87%,0 87%,24% 55%,12% 55%,36% 31%,27% 31%);
+/* Original photographic garland, instead of oversized geometrical trees.
+   A winter glow frames the centrally placed search field in either theme. */
+html[data-bb-season=christmas] body.bb-browser :is(.homepage,.tab-home){
+ background-image:radial-gradient(ellipse at 50% 44%,#fffdf3 0%,transparent 66%),linear-gradient(155deg,#e9f2eb 0%,#f7f3e9 52%,#efdedb 100%);
 }
-html[data-bb-season=christmas] :is(.seasonal-object:nth-child(2),.seasonal-object:nth-child(5)){height:clamp(48px,9vw,135px);border-radius:5px;background:linear-gradient(90deg,transparent 43%,#f7d48e 43% 57%,transparent 57%),linear-gradient(0deg,transparent 43%,#f7d48e 43% 57%,transparent 57%),linear-gradient(135deg,#be3949,#8a2434);box-shadow:inset 0 7px #ffffff30}
-html[data-bb-season=christmas] :is(.seasonal-object:nth-child(3),.seasonal-object:nth-child(6)){border-radius:4px;background:linear-gradient(90deg,transparent 42%,#f3cd72 42% 58%,transparent 58%),linear-gradient(0deg,transparent 41%,#f3cd72 41% 59%,transparent 59%),#236c50}
+html[data-bb-season=christmas][data-bb-theme=dark] body.bb-browser :is(.homepage,.tab-home){
+ background-image:radial-gradient(ellipse at 50% 44%,#265344 0%,transparent 68%),linear-gradient(145deg,#102920 0%,#17382d 65%,#0b211a 100%);
+}
+html[data-bb-season=christmas] body.bb-browser .seasonal-scene{
+ background-image:url("/christmas-garland.webp?v=1");
+ background-position:center top;background-size:100% auto;background-repeat:no-repeat;
+}
+html[data-bb-season=christmas] body.bb-browser .seasonal-scene::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background-image:radial-gradient(circle at 7% 63%,#fffdf5b3 0 1.8px,transparent 2.4px),radial-gradient(circle at 89% 60%,#fffdf5a0 0 2px,transparent 2.6px),radial-gradient(circle at 12% 87%,#fffdf5a0 0 1.5px,transparent 2px),radial-gradient(circle at 86% 92%,#fffdf5b3 0 2px,transparent 2.6px),radial-gradient(circle at 18% 76%,#e5bf7355 0 3px,transparent 7px),radial-gradient(circle at 96% 72%,#e5bf7355 0 3px,transparent 7px);
+}
+html[data-bb-season=christmas] .seasonal-object{display:none}
 html[data-bb-season=halloween] .seasonal-object{
  border-radius:46% 46% 42% 42%;background:radial-gradient(ellipse at 48% 48%,#e9983f 0 28%,#dd7c2c 29% 50%,#a94d1f 51% 64%,#dc7d28 65%);
  box-shadow:inset 0 -10px #8a3a1a55
@@ -168,7 +194,19 @@ html[data-bb-season] body.bb-app .game-card .game-meta,html[data-bb-season] body
 html[data-bb-season] body.bb-browser :is(#sj-address,#tab-address,.tab-home-input){color:var(--bb-text)}
 html[data-bb-season] body.bb-browser :is(#sj-address,#tab-address,.tab-home-input)::placeholder{color:var(--bb-sub)}
 html[data-bb-season] body.bb-app :is(.contact.selected,.contact:hover,.suggestion:hover,.game-card:hover){background:var(--bb-soft);border-color:var(--bb-border)}
-@media(max-width:650px),(max-height:580px){html[data-bb-season] .seasonal-scene{opacity:.75}html[data-bb-season] .seasonal-object:nth-child(3),html[data-bb-season] .seasonal-object:nth-child(6){display:none}}
+@media(max-width:650px),(max-height:580px){
+ html[data-bb-season] body.bb-browser .tab-home > .tab-home-inner{width:min(calc(100% - 32px),746px);padding:66px 0 30px}
+ html[data-bb-season] body.bb-browser .homepage{padding:65px 16px 35px}
+ html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .wordmark{margin-bottom:24px}
+ html[data-bb-season] body.bb-browser :is(.homepage,.tab-home) .wordmark::after{margin-top:0}
+ html[data-bb-season] body.bb-browser .seasonal-scene{opacity:.85;bottom:68px}
+ html[data-bb-season=christmas] body.bb-browser .seasonal-scene{background-size:auto min(26vh,220px)}
+ html[data-bb-season] .seasonal-object:nth-child(3),html[data-bb-season] .seasonal-object:nth-child(6){display:none}
+}
+@media(max-width:380px),(max-height:400px){
+ html[data-bb-season] body.bb-browser .seasonal-scene{opacity:.6}
+ html[data-bb-season] body.bb-browser .tab-home > .tab-home-inner{padding-top:45px}
+}
 @media(forced-colors:active){html[data-bb-season] .seasonal-scene{display:none}}
 
 html[data-bb-season] body.bb-credits{background:var(--bb-page);color:var(--bb-text)}

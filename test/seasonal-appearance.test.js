@@ -37,6 +37,17 @@ test("holiday artwork stays out of interactive content and browser games are unt
  assert.match(css,/data-bb-season=christmas[\s\S]*seasonal-object/);
  assert.match(read("public/seasonal.js"),/scene\.setAttribute\("aria-hidden","true"\)/);
  assert.match(read("public/seasonal.js"),/new MutationObserver/);
- assert.match(read("public/design-system.js"),/seasonal\.css\?v=4/);
+ assert.match(read("public/design-system.js"),/seasonal\.css\?v=5/);
  assert.match(read("src/accounts.js"),/path === "\/seasonal\.css" \|\| path === "\/seasonal\.js"/);
+});
+
+test("seasonal new-tab layout retains the full-width footer and single focus indicator",()=>{
+ assert.match(css,/grid-template-rows:minmax\(min-content,1fr\) auto/);
+ assert.match(css,/\.tab-home > \.tab-home-footer\{[^}]*width:100%/);
+ assert.match(css,/\.search-box:focus-within\{[^}]*outline:2px solid var\(--bb-focus\)/);
+ assert.match(css,/\.search-box input:focus-visible\{[^}]*outline:none/);
+ assert.match(css,/url\("\/christmas-garland\.webp\?v=1"\)/);
+ assert.ok(readFileSync(new URL("../public/christmas-garland.webp",import.meta.url)).length>1000);
+ assert.match(css,/data-bb-season=christmas\] \.seasonal-object\{display:none\}/);
+ assert.doesNotMatch(css,/:is\(\.hero,\.tab-home-inner,\.tab-home-footer\)/);
 });
