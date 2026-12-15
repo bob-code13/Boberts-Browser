@@ -4,7 +4,7 @@ function pref(){try{return localStorage.getItem("bb-theme")||"auto"}catch{return
 function apply(){root.dataset.bbTheme=pref()==="auto"?(media.matches?"dark":"light"):pref()}
 apply();
 if(!document.body.classList.contains("bb-login")){
- const seasonalStyle=document.createElement("link");seasonalStyle.rel="stylesheet";seasonalStyle.href="/seasonal.css";document.head.append(seasonalStyle);
+ const seasonalStyle=document.createElement("link");seasonalStyle.rel="stylesheet";seasonalStyle.href="/seasonal.css?v=2";document.head.append(seasonalStyle);
  import("/seasonal.js").then(({startSeasonal})=>startSeasonal()).catch(()=>{});
 }
 media.addEventListener("change",apply);window.addEventListener("storage",apply);
