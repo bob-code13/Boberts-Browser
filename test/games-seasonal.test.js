@@ -1,20 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {seasonFor,easterDate} from "../public/seasonal.js";
 import {games,filterGames,checkGameURL,checkCatalogGame,openCloudGame} from "../public/games-catalog.js";
-const date=(y,m,d)=>new Date(y,m-1,d,12);
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
-test("seasonal calendar switches off outside holidays and handles moving dates",()=>{
- for(const [y,m,d,expected] of [
-  [2026,12,1,"christmas"],[2026,12,25,"christmas"],[2026,12,26,"new-year"],
-  [2027,1,5,"new-year"],[2027,1,6,""],[2027,2,7,"valentine"],[2027,2,15,""],
-  [2027,3,21,"easter"],[2027,3,28,"easter"],[2027,3,29,"easter"],[2027,3,30,""],
-  [2026,7,4,"independence"],[2026,7,5,""],[2026,10,31,"halloween"],
-  [2026,11,1,"autumn"],[2026,11,19,"thanksgiving"],[2026,11,26,"thanksgiving"],[2026,11,27,"autumn"]
- ])assert.equal(seasonFor(date(y,m,d)),expected,`${y}-${m}-${d}`);
- assert.equal(easterDate(2026).getMonth(),3);assert.equal(easterDate(2026).getDate(),5);
-});
 test("curated in-app catalog includes only reviewed launchers and a real cover for each",()=>{
  const playable=games.filter(g=>g.embed);
  assert.deepEqual(playable.map(g=>g.title),["Moto X3M","Moto X3M Pool Party","Snake","Bubble Shooter","Brick Breaker","Block Puzzle","Minesweeper","Solitaire"]);
@@ -62,8 +50,8 @@ test("games document uses normal cross-origin frames, while other pages keep iso
  assert.match(server,/req\.url\?\.split\("\?"\)\[0\] === "\/games\.html"/);
  assert.match(server,/gamesPage \? "unsafe-none" : "require-corp"/);
  assert.match(server,/Cross-Origin-Opener-Policy", "same-origin"/);
- assert.match(read("public/settings.html"),/id="seasonal-theme"/);
- assert.match(read("public/design-system.js"),/startSeasonal/);
+ assert.doesNotMatch(read("public/settings.html"),/id="seasonal-theme"/);
+ assert.doesNotMatch(read("public/design-system.js"),/startSeasonal/);
 });
 test("game titles and documented redirect host are checked before launching",async()=>{
  const famobi=games.find(g=>g.title==="Moto X3M");
