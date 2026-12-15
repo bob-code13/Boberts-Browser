@@ -747,6 +747,20 @@ body.bb-admin .feedback-author{font-size:12px;overflow-wrap:anywhere;margin:6px 
 body.bb-admin .feedback-description{color:var(--bb-text);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 body.bb-admin .feedback-item form{display:flex;gap:8px;flex-wrap:wrap}
 
+/* Dark Messages follows the same surfaces, hierarchy and controls as light mode. */
+html[data-bb-theme=dark] body.bb-messages :is(.conversation,.composer){background:var(--bb-bg);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-messages .composer .icon-attachment{background:var(--bb-soft);color:var(--bb-soft-text);border:1px solid var(--bb-border)}
+html[data-bb-theme=dark] body.bb-messages .tabs .chosen{background:var(--bb-soft);color:var(--bb-soft-text)}
+html[data-bb-theme=dark] body.bb-messages .msg.mine{background:var(--bb-action);color:white}
+html[data-bb-theme=dark] body.bb-messages .message-footer .bb-message-actions button{background:transparent;color:inherit;border:0}
+
+/* Match the light-theme control treatments without changing layout. */
+html[data-bb-theme=dark] body.bb-app header .back{background:var(--bb-soft);color:var(--bb-soft-text);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-browser .profile-menu :is(a,button,#admin-link:not([hidden]),.bobertgpt-menu-link){background:var(--bb-soft);color:var(--bb-soft-text);border-color:var(--bb-border)}
+html[data-bb-theme=dark] body.bb-browser .profile-menu :is(a,button,#admin-link:not([hidden]),.bobertgpt-menu-link):hover{background:var(--bb-hover);color:var(--bb-text)}
+html[data-bb-theme=dark] body.bb-browser .navigation-bar>.chrome-button:not(:disabled){background:var(--bb-soft);color:var(--bb-soft-text)}
+html[data-bb-theme=dark] body.bb-browser .navigation-bar>.chrome-button:not(:disabled):hover{background:var(--bb-hover);color:var(--bb-text)}
+
 /* Original account button styling, with spacing to prevent touching controls. */
 body.bb-admin main{max-width:1240px}
 body.bb-admin #accounts-section{min-width:0}
@@ -787,12 +801,10 @@ html[data-bb-theme=dark] body.bb-browser :is(.chrome-button,.tab-close){color:va
 html[data-bb-theme=dark] body.bb-browser :is(.search-box,.tab-address-form){background:var(--bb-home-control);border-color:var(--bb-home-line);color:var(--bb-home-ink)}
 html[data-bb-theme=dark] body.bb-browser :is(#sj-address,#tab-address,.tab-home-input){color:var(--bb-home-ink)}
 html[data-bb-theme=dark] body.bb-browser :is(#sj-address,#tab-address,.tab-home-input)::placeholder{color:var(--bb-home-muted)}
-html[data-bb-theme=dark] body.bb-browser :is(.hero,.tab-home-inner){width:min(100%,660px);margin-top:clamp(48px,9vh,100px)}
-html[data-bb-theme=dark] body.bb-browser :is(.hero,.tab-home-inner) .wordmark{margin:0 auto 22px;width:min(100%,620px)}
-html[data-bb-theme=dark] body.bb-browser .glossy-wordmark{max-height:168px}
-html[data-bb-theme=dark] body.bb-browser :is(.hero,.tab-home-inner) .search-box{width:100%;min-height:52px;box-shadow:0 4px 18px #10131930}
 html[data-bb-theme=dark] body.bb-browser :is(.site-footer,.tab-home-footer){background:var(--bb-home-canvas);border-color:#353c46;color:var(--bb-home-muted)}
 html[data-bb-theme=dark] body.bb-browser :is(.site-footer a,.tab-home-footer a){color:var(--bb-home-muted)}
 html[data-bb-theme=dark] body.bb-browser :is(.profile-menu,.bookmarks-panel){background:var(--bb-home-chrome);color:var(--bb-home-ink);border-color:var(--bb-home-line)}
+
+
 
 
