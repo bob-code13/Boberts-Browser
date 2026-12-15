@@ -134,23 +134,29 @@ function famobi(id,title,category,thumbnail){
  return {id:"fm-"+id,title,category,provider:"Famobi",url,embed:url,...style(category),...(thumbnail?{thumbnail}:{})};
 }
 function external(id,title,category,provider,url){return {id,title,category,provider,url,...style(category)}}
+// Miniplay publishes these exact iframe URLs on its game pages. Keep the
+// original publisher page available as a fallback; do not copy game assets.
+function miniplay(id,title,category,creator){
+ return {...external(id,title,category,"Miniplay","https://poki.com/en/g/"+id),
+  creator,embed:"https://www.miniplay.com/embed/"+id};
+}
 export const featuredGames=[
  fancade(["Drive Mad","Martin Magni","5F084A0BCE06B710"],"Racing"),
  famobi("moto-x3m","Moto X3M","Racing","https://img.cdn.famobi.com/portal/html5games/images/tmp/MotoX3mTeaser.jpg"),
  external("polytrack","PolyTrack","Racing","CrazyGames","https://www.crazygames.com/game/polytrack"),
- external("house-of-hazards","House of Hazards","Multiplayer","Poki","https://poki.com/en/g/house-of-hazards"),
+ miniplay("house-of-hazards","House of Hazards","Multiplayer","New Eich"),
  fancade(racc[0],"Racing"),
  external("basketball-stars","Basketball Stars","Sports","Poki","https://poki.com/en/g/basketball-stars"),
  famobi("cars-arena","Cars Arena","Racing"),
  external("stickman-hook","Stickman Hook","Platformers","Poki","https://poki.com/en/g/stickman-hook"),
  fancade(platformers[0],"Platformers"),
- external("getaway-shootout","Getaway Shootout","Multiplayer","Poki","https://poki.com/en/g/getaway-shootout"),
+ miniplay("getaway-shootout","Getaway Shootout","Multiplayer","New Eich"),
  famobi("fun-race-3d","Fun Race 3D","Platformers"),
- external("monkey-mart","Monkey Mart","Strategy","Poki","https://poki.com/en/g/monkey-mart"),
+ miniplay("monkey-mart","Monkey Mart","Strategy","TinyDobbins"),
  external("level-devil","Level Devil","Platformers","Poki","https://poki.com/en/g/level-devil"),
  famobi("om-nom-run","Om Nom Run","Arcade"),
  famobi("moto-x3m-pool-party","Moto X3M Pool Party","Racing"),
- external("rooftop-snipers","Rooftop Snipers","Multiplayer","Poki","https://poki.com/en/g/rooftop-snipers"),
+ miniplay("rooftop-snipers","Rooftop Snipers","Multiplayer","New Eich"),
  famobi("slope","Slope (football)","Sports"),
  famobi("racing-cars","Racing Cars","Racing"),
  famobi("sprint-club-nitro","Sprint Club Nitro","Racing"),
