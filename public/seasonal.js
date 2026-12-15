@@ -23,14 +23,36 @@ export function seasonFor(date=new Date()) {
   return "";
 }
 export const SEASON_KEY="bb-seasonal-decorations";
+const PREVIEW_KEY="bb-seasonal-preview";
+export const SEASONS=["christmas","new-year","valentine","easter","independence","halloween","thanksgiving","autumn"];
+export function resolveSeason(enabled,preview,date=new Date()){
+  if(!enabled)return "";
+  return SEASONS.includes(preview)?preview:seasonFor(date);
+}
+function decorateHome(){
+  if(!document.body.classList.contains("bb-browser"))return;
+  document.querySelectorAll(".homepage,.tab-home").forEach(home=>{
+    if(home.querySelector(":scope > .seasonal-scene"))return;
+    const scene=document.createElement("div");
+    scene.className="seasonal-scene";scene.setAttribute("aria-hidden","true");
+    for(let i=0;i<6;i++){
+      const item=document.createElement("i");item.className="seasonal-object";scene.append(item);
+    }
+    home.prepend(scene);
+  });
+}
 export function startSeasonal(){
-  const root=document.documentElement, toggle=document.getElementById("seasonal-theme");
+  const root=document.documentElement, toggle=document.getElementById("seasonal-theme"),preview=document.getElementById("seasonal-preview");
   let enabled=true;
   function read(){try{return localStorage.getItem(SEASON_KEY)!=="off"}catch{return enabled}}
   function apply(){
     enabled=read();
     if(toggle)toggle.checked=enabled;
-    const season=enabled?seasonFor():"";
+    let selection="auto";
+    try{const value=sessionStorage.getItem(PREVIEW_KEY);if(SEASONS.includes(value))selection=value}catch{}
+    if(preview){preview.value=selection;preview.disabled=!enabled}
+    const season=resolveSeason(enabled,selection);
+    if(season)decorateHome();
     if(season)root.dataset.bbSeason=season;
     else delete root.dataset.bbSeason;
   }
@@ -39,6 +61,14 @@ export function startSeasonal(){
     try{localStorage.setItem(SEASON_KEY,enabled?"on":"off")}catch{}
     apply();
   });
+  if(preview)preview.addEventListener("change",()=>{
+    try{if(SEASONS.includes(preview.value))sessionStorage.setItem(PREVIEW_KEY,preview.value);else sessionStorage.removeItem(PREVIEW_KEY)}catch{}
+    apply();
+  });
+  if(document.body.classList.contains("bb-browser")){
+    const frames=document.getElementById("tab-frames");
+    if(frames)new MutationObserver(()=>{if(root.dataset.bbSeason)decorateHome()}).observe(frames,{childList:true,subtree:true});
+  }
   apply();
   window.addEventListener("storage",apply);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)apply()});
