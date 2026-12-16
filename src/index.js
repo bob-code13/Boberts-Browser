@@ -32,10 +32,8 @@ const fastify = Fastify({
 		return createServer()
 			.on("request", (req, res) => {
 				res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-				// Only the standalone game library needs regular third-party game frames.
-				// Keep cross-origin isolation on the browser/proxy and every other route.
-				const gamesPage = req.url?.split("?")[0] === "/games.html";
-				res.setHeader("Cross-Origin-Embedder-Policy", gamesPage ? "unsafe-none" : "require-corp");
+				// Both the browser and its in-app game player use the existing isolated runtime.
+				res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
 				handler(req, res);
 			})
 			.on("upgrade", (req, socket, head) => {
