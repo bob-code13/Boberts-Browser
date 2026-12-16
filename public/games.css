@@ -75,3 +75,15 @@ html[data-bb-theme=dark] body.bb-games .games-search{background:var(--bb-field)}
 .bb-games .featured-grid .game-cover{height:auto;aspect-ratio:4/3;max-height:260px}
 .bb-games .featured-grid .game-card:first-child .game-art-fallback{font-size:34px}
 @media(max-width:600px){.bb-games .featured-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bb-games .featured-grid .game-card:first-child{grid-column:1/-1}.bb-games .featured-grid .game-cover{max-height:185px}}
+
+/* First-time cloud account setup uses shared light and dark theme tokens. */
+.bb-games .cloud-setup{max-width:720px;margin:8px auto 20px;background:var(--bb-bg);color:var(--bb-text);border:1px solid var(--bb-border);border-radius:16px;padding:clamp(18px,4vw,32px)}
+.bb-games .cloud-setup h2{margin:0 0 12px;font-size:24px;letter-spacing:-.4px}
+.bb-games .cloud-intro,.bb-games .cloud-steps p{color:var(--bb-sub);line-height:1.6;margin:6px 0}
+.bb-games .cloud-steps{padding-left:24px;margin:22px 0}
+.bb-games .cloud-steps li{padding:0 0 14px 7px}
+.bb-games .cloud-steps li::marker{color:var(--bb-link);font-weight:700}
+.bb-games .cloud-steps strong{font-size:16px}
+.bb-games .cloud-address{font-weight:600;overflow-wrap:anywhere}
+.bb-games .cloud-note{border:1px solid var(--bb-border);border-radius:10px;background:var(--bb-page);padding:12px 14px;margin:0 0 18px;line-height:1.5}
+.bb-games .cloud-primary{background:var(--bb-action);color:var(--bb-action-text);border-color:var(--bb-action)}

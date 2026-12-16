@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="frame-src 'self'"><title>Bobert's Games</title><link rel="icon" href="/boberts-logo.png"><link rel="stylesheet" href="/bobert.css"><link rel="stylesheet" href="/games.css?v=4">
-<script src="/design-system.js?v=8" defer></script><script src="/notifications.js?v=8" defer></script><script src="/register-sw.js?v=6" defer></script><script src="/scramjet-plugins.js" defer></script><script type="module" src="/games.js?v=7"></script></head>
+<meta http-equiv="Content-Security-Policy" content="frame-src 'self'"><title>Bobert's Games</title><link rel="icon" href="/boberts-logo.png"><link rel="stylesheet" href="/bobert.css"><link rel="stylesheet" href="/games.css?v=5">
+<script src="/design-system.js?v=8" defer></script><script src="/notifications.js?v=8" defer></script><script src="/register-sw.js?v=6" defer></script><script src="/scramjet-plugins.js" defer></script><script type="module" src="/games.js?v=8"></script></head>
 <body class="bb-app bb-games">
 <header class="games-header"><div class="brand"><img src="/boberts-logo.png" alt="">Bobert's Games</div><a class="back" href="/apps.html">← Back to Apps</a></header>
 <main class="games-main">
@@ -16,6 +16,23 @@
 </section>
 <section id="game-player" hidden aria-labelledby="game-title">
 <div class="player-bar"><button id="game-back" type="button">← Games</button><h1 id="game-title"></h1><button id="game-reload" type="button">↻ Reload</button><button id="game-fullscreen" type="button">Fullscreen</button></div>
+<section id="fortnite-setup" class="cloud-setup" aria-labelledby="fortnite-setup-title" hidden>
+<h2 id="fortnite-setup-title">Fortnite with GeForce NOW</h2>
+<div id="fortnite-guide">
+<p class="cloud-intro">Complete this one-time account setup on your own personal computer before playing.</p>
+<ol class="cloud-steps">
+<li><strong>Create your NVIDIA account</strong><p>On your personal computer, visit <span class="cloud-address">play.geforcenow.com</span> and create or sign into your own NVIDIA GeForce NOW account.</p></li>
+<li><strong>Connect your Epic Games account</strong><p>In GeForce NOW, open Settings, find Connections and select Connect next to Epic Games. Sign in to your existing Epic Games account, or create one if you do not have one.</p></li>
+<li><strong>Finish the first-time setup</strong><p>Confirm the connection on the official NVIDIA and Epic Games pages. Use a personal computer for the initial connection if account linking does not work on your Chromebook.</p></li>
+</ol>
+<p class="cloud-note">Once linked, you normally do not need to connect your Epic Games account again for each Fortnite session. NVIDIA may still ask you to sign in on another device or when your session expires.</p>
+<button id="fortnite-setup-complete" class="cloud-primary" type="button">I've linked my accounts</button>
+</div>
+<div id="fortnite-saved" hidden>
+<p class="cloud-intro">Setup instructions marked complete on this browser. Your actual linked accounts and sign-in are managed by NVIDIA, not Bobert’s Browser.</p>
+<button id="fortnite-show-guide" type="button">Show setup instructions</button>
+</div>
+</section>
 <div id="game-frame"></div><div class="player-footer"><span id="game-credit"></span></div><p id="player-status" role="status"></p>
 </section>
 </main></body></html>

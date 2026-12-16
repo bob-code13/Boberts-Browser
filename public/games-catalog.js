@@ -2,7 +2,7 @@ import {featuredGames,communityGames} from "./game-library.js?v=4";
 export const games=Object.freeze([
   ...featuredGames,
   ...communityGames,
-  {id:"fortnite",title:"Fortnite",category:"Cloud Gaming",cover:"linear-gradient(135deg,#125c44,#156baf)",provider:"Xbox Cloud Gaming",url:"https://play.xbox.com/en-us/products/BT5P2X999VH2/fortnite",thumbnail:"https://store-images.s-microsoft.com/image/apps.1768.70702278257994163.557d3957-ee83-46b3-8b3d-29aed65fd4dc.c5a144b8-7286-470a-b936-0b14601e85b6",cloud:true},
+  {id:"fortnite",title:"Fortnite",category:"Cloud Gaming",cover:"linear-gradient(135deg,#125c44,#156baf)",provider:"NVIDIA GeForce NOW",url:"https://play.geforcenow.com/",thumbnail:"https://store-images.s-microsoft.com/image/apps.1768.70702278257994163.557d3957-ee83-46b3-8b3d-29aed65fd4dc.c5a144b8-7286-470a-b936-0b14601e85b6",cloud:true},
 ].map(Object.freeze));
 export function filterGames(query="",category="All",favorites=[],recent=[],mode="All"){
   const q=query.trim().toLowerCase();

@@ -97,14 +97,26 @@ test("Tibo launch checks both publisher and embed URL, including custom ban mess
  assert.deepEqual(requests,[{url:game.url,input:game.title},{url:game.embed,input:game.title}]);
  await assert.rejects(checkCatalogGame(game,false,async(path,opts)=>({ok:true,json:async()=>({blocked:JSON.parse(opts.body).url===game.embed,message:"Blocked"})})),/Blocked/);
 });
-test("unsupported cloud games remain listed without any external launch or direct iframe",async()=>{
+test("GeForce NOW offers account setup without an unverified launch or direct iframe",async()=>{
  const game=games.find(g=>g.id==="fortnite");
  assert.equal(game.cloud,true);
+ assert.equal(game.provider,"NVIDIA GeForce NOW");
+ assert.equal(game.url,"https://play.geforcenow.com/");
  assert.equal(game.embed,undefined);
  assert.deepEqual(filterGames("","Cloud Gaming"),[game]);
  assert.deepEqual(filterGames("fortnite","All",[],[],"In-app"),[]);
  const js=read("public/games.js"),html=read("public/games.html"),catalog=read("public/games-catalog.js");
- assert.match(js,/Unavailable in-app/);
+ assert.match(js,/showCloudSetup\(game\)/);
+ assert.match(js,/await checkCatalogGame\(game,true\)/);
+ assert.match(js,/fortniteSetupDone=data\.fortniteSetupDone===true/);
+ assert.match(js,/JSON\.stringify\(\{favorites,recent,fortniteSetupDone\}\)/);
+ assert.match(js,/fortniteSetupDone=true;save\(\);renderFortniteSetup\(\)/);
+ assert.match(html,/id="fortnite-setup-complete"/);
+ assert.match(html,/id="fortnite-show-guide"/);
+ assert.match(html,/personal computer/);
+ assert.match(html,/Settings, find Connections/);
+ assert.match(html,/normally do not need to connect your Epic Games account again/);
+ assert.match(js,/In-app GeForce NOW streaming is not yet supported/);
  assert.doesNotMatch(js,/window\.open|location\.assign|openCloudGame/);
  assert.doesNotMatch(catalog,/openCloudGame|popup\.location/);
  assert.doesNotMatch(html,/Play on Xbox|id="game-website"/);
