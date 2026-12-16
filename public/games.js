@@ -1,7 +1,8 @@
-import {games,filterGames,checkCatalogGame,openCloudGame} from "./games-catalog.js?v=5";
+import {games,filterGames} from "./games-catalog.js?v=6";
+import {launchProxiedGame,disposeGameFrame} from "./game-proxy.js?v=2";
 const $=id=>document.getElementById(id);
 const library=$("game-library"),player=$("game-player"),grid=$("game-grid"),filters=$("game-filters"),search=$("game-search"),status=$("game-status"),frameHost=$("game-frame");
-let active=null,category="All",favorites=[],recent=[],storageKey="",launching=false;
+let gameFrame=null,active=null,category="All",favorites=[],recent=[],storageKey="",launching=false;
 const categories=["All","Racing","Arcade","Puzzle","Cards","Favorites","Recent","Cloud Gaming"];
 const pageSize=36;let limit=pageSize;
 function save(){try{if(storageKey)localStorage.setItem(storageKey,JSON.stringify({favorites,recent}))}catch{}}
@@ -26,14 +27,14 @@ function filterButton(name,current,onClick){
 }
 function renderCard(game){
   const card=node("article","game-card"),open=node("button","game-open");
-  open.type="button";open.onclick=()=>game.embed?launch(game):showPublisher(game);
-  open.setAttribute("aria-label",game.title+(game.embed?", play here":game.cloud?", cloud gaming on Xbox":", publisher site"));
+  open.type="button";open.onclick=()=>game.embed?launch(game):showUnavailable(game);
+  open.setAttribute("aria-label",game.title+(game.embed?", play here":", unavailable in app"));
   const cover=node("span","game-cover");cover.style.setProperty("--cover",game.cover);
   const glyph=node("span","game-glyph game-art-fallback",game.title);glyph.setAttribute("aria-hidden","true");cover.append(glyph);
   if(game.thumbnail){const img=node("img","game-thumbnail");img.alt="";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onload=()=>{img.classList.add("loaded");glyph.hidden=true};img.onerror=()=>img.remove();img.src=game.thumbnail;cover.append(img)}
-  const play=node("span","game-play",game.embed?"▶":"↗");play.setAttribute("aria-hidden","true");cover.append(play);
+  const play=node("span","game-play",game.embed?"▶":"—");play.setAttribute("aria-hidden","true");cover.append(play);
   const copy=node("span","game-copy");
-  copy.append(node("span","game-name",game.title),node("span","game-meta",game.category+" · "+(game.embed?"Play here":game.cloud?"Xbox ↗":"Publisher site ↗")));
+  copy.append(node("span","game-name",game.title),node("span","game-meta",game.category+" · "+(game.embed?"Play here":"Unavailable in-app")));
   open.append(cover,copy);
   const favorite=node("button","game-favorite",favorites.includes(game.id)?"★":"☆");
   favorite.type="button";favorite.dataset.favorite=game.id;
@@ -72,47 +73,30 @@ function showPublisher(game){
   if(launching)return;active=game;
   $("game-title").textContent=game.title;
   $("game-credit").textContent=game.provider;
-  frameHost.hidden=true;frameHost.replaceChildren();
+  frameHost.hidden=true;disposeGameFrame(gameFrame);gameFrame=null;frameHost.replaceChildren();
   $("game-fullscreen").hidden=true;$("game-reload").hidden=true;
-  $("game-website").hidden=false;$("game-website").textContent="Play on Xbox (new tab) ↗";
-  $("player-status").textContent=game.cloud?"Fortnite opens Xbox Cloud Gaming in a separate tab. Sign in on the official Microsoft page to play. Bobert’s Games will remain open. No Xbox Game Pass subscription is required; Xbox manages availability.":"This game is available on the publisher's site rather than inside Bobert's Games.";
+  $("player-status").textContent="This game does not yet have a supported in-app player. It will not open an external browser tab.";
   library.hidden=true;player.hidden=false;$("game-back").focus();
 }
-async function launch(game,external=false){
+async function launch(game){
   if(launching)return;launching=true;showStatus("");
-  const playing=Boolean(game.embed&&!external);
   const notice=player.hidden?status:$("player-status");notice.hidden=false;notice.textContent="Checking availability…";
   try{
-    if(game.cloud){
-      await openCloudGame(game,(url,target)=>window.open(url,target));
-      updateRecent(game);
-      notice.textContent="Xbox opened in a new tab. Sign in there to play Fortnite.";
-      return;
-    }
-    const url=await checkCatalogGame(game,external);
+    const nextFrame=await launchProxiedGame(game,frameHost);
+    disposeGameFrame(gameFrame);gameFrame=nextFrame;
     updateRecent(game);
-    if(!playing){location.assign(url);return}
     active=game;
     frameHost.hidden=false;$("game-fullscreen").hidden=false;$("game-reload").hidden=false;
-    const iframe=node("iframe");iframe.title=game.title+" by "+game.provider;
-    // The games document uses an ordinary cross-origin iframe so publisher
-    // games can use their own storage. Sandbox still denies popups and top navigation.
-    iframe.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms");
-    iframe.setAttribute("allow","fullscreen; autoplay");iframe.allowFullscreen=true;
-    iframe.referrerPolicy="strict-origin-when-cross-origin";iframe.src=url;
-    frameHost.replaceChildren(iframe);
     $("game-title").textContent=game.title;
-    $("game-website").hidden=true;
     $("game-credit").textContent=(game.creator?game.creator+" · ":"")+game.provider;
-    $("player-status").textContent="The game loads inside this window. If it gets stuck, use Reload. Some publishers show an ad before the game.";
+    $("player-status").textContent="Playing inside Bobert’s Browser. If the game gets stuck, use Reload. Some publishers show an ad before the game.";
     library.hidden=true;player.hidden=false;
     $("game-back").focus();
   }catch(err){notice.textContent=err.message||"The game couldn't be opened."}
   finally{launching=false}
 }
-$("game-back").onclick=()=>{if(launching)return;frameHost.replaceChildren();active=null;player.hidden=true;library.hidden=false;showStatus("");refresh();search.focus()};
+$("game-back").onclick=()=>{if(launching)return;disposeGameFrame(gameFrame);gameFrame=null;frameHost.replaceChildren();active=null;player.hidden=true;library.hidden=false;showStatus("");refresh();search.focus()};
 $("game-reload").onclick=()=>{if(active&&active.embed)launch(active)};
-$("game-website").onclick=()=>{if(active)launch(active,true)};
 $("game-fullscreen").onclick=async()=>{
   try{if(document.fullscreenElement)await document.exitFullscreen();else await frameHost.requestFullscreen();}
   catch{$("player-status").textContent="Fullscreen is not available in this browser."}
