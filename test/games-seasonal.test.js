@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {games,filterGames,checkGameURL,checkCatalogGame,openCloudGame} from "../public/games-catalog.js";
+import {games,filterGames,checkGameURL,checkCatalogGame} from "../public/games-catalog.js";
 import {launchProxiedGame,disposeGameFrame} from "../public/game-proxy.js";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("curated in-app catalog includes only reviewed launchers and a real cover for each",()=>{
@@ -43,7 +43,7 @@ test("games document uses the existing isolated browser player, not direct third
  assert.match(html,/register-sw\.js/);
  assert.match(html,/scramjet-plugins\.js/);
  assert.match(js,/await launchProxiedGame/);
- assert.doesNotMatch(js,/iframe\.src\s*=|location\.assign\(/);
+ assert.doesNotMatch(js,/iframe\.src\s*=|location\.assign\(|window\.open\(|openCloudGame/);
  assert.match(proxy,/controller\.createFrame\(/);
  assert.match(proxy,/frame\.go\(url\)/);
  assert.match(proxy,/await checkCatalogGame/);
@@ -97,36 +97,15 @@ test("Tibo launch checks both publisher and embed URL, including custom ban mess
  assert.deepEqual(requests,[{url:game.url,input:game.title},{url:game.embed,input:game.title}]);
  await assert.rejects(checkCatalogGame(game,false,async(path,opts)=>({ok:true,json:async()=>({blocked:JSON.parse(opts.body).url===game.embed,message:"Blocked"})})),/Blocked/);
 });
-test("Fortnite is a cloud-only publisher launch, searchable and subject to the existing safety check",async()=>{
+test("unsupported cloud games remain listed without any external launch or direct iframe",async()=>{
  const game=games.find(g=>g.id==="fortnite");
- assert.equal(game.provider,"Xbox Cloud Gaming");
  assert.equal(game.cloud,true);
  assert.equal(game.embed,undefined);
- assert.equal(game.url,"https://play.xbox.com/en-us/products/BT5P2X999VH2/fortnite");
  assert.deepEqual(filterGames("","Cloud Gaming"),[game]);
  assert.deepEqual(filterGames("fortnite","All",[],[],"In-app"),[]);
- assert.deepEqual(filterGames("fortnite","All",[],[],"Publisher sites"),[game]);
- const requests=[];
- const fetcher=async(path,opts)=>{assert.equal(path,"/api/site-check");requests.push(JSON.parse(opts.body));return {ok:true,json:async()=>({blocked:false})}};
- assert.equal(await checkCatalogGame(game,true,fetcher),game.url);
- assert.deepEqual(requests,[{url:game.url,input:"Fortnite"}]);
- await assert.rejects(checkCatalogGame(game,true,async()=>({ok:true,json:async()=>({blocked:true,message:"Blocked"})})),/Blocked/);
- assert.match(read("public/games.js"),/"Cloud Gaming"/);
- assert.match(read("public/games.js"),/Play on Xbox/);
-});
-
-test("cloud launch reserves a separate tab before verification and closes it on denial",async()=>{
- const game=games.find(g=>g.id==="fortnite"),events=[];
- const popup={opener:{},document:{body:{}},closed:false,location:{replace(url){events.push(["navigate",url])}},close(){this.closed=true;events.push(["close"])}};
- const opener=(url,target)=>{events.push(["open",url,target]);return popup};
- const allow=async(path,opts)=>{events.push(["check",JSON.parse(opts.body)]);return {ok:true,json:async()=>({blocked:false})}};
- assert.equal(await openCloudGame(game,opener,allow),game.url);
- assert.equal(popup.opener,null);
- assert.deepEqual(events,[["open","about:blank","_blank"],["check",{url:game.url,input:"Fortnite"}],["navigate",game.url]]);
- events.length=0;
- const deny=async()=>({ok:true,json:async()=>({blocked:true,message:"Custom admin ban"})});
- await assert.rejects(openCloudGame(game,opener,deny),/Custom admin ban/);
- assert.equal(popup.closed,true);
- assert.deepEqual(events,[["open","about:blank","_blank"],["close"]]);
- await assert.rejects(openCloudGame(game,()=>null,allow),/Allow pop-ups/);
+ const js=read("public/games.js"),html=read("public/games.html"),catalog=read("public/games-catalog.js");
+ assert.match(js,/Unavailable in-app/);
+ assert.doesNotMatch(js,/window\.open|location\.assign|openCloudGame/);
+ assert.doesNotMatch(catalog,/openCloudGame|popup\.location/);
+ assert.doesNotMatch(html,/Play on Xbox|id="game-website"/);
 });

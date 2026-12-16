@@ -1,4 +1,4 @@
-import {checkCatalogGame} from "./games-catalog.js?v=5";
+import {checkCatalogGame} from "./games-catalog.js?v=6";
 
 // This is the same isolated Scramjet runtime used by the browser shell.
 // Do not fall back to ordinary third-party iframes when initialization fails.

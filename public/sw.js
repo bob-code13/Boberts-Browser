@@ -19,20 +19,26 @@ async function routeNavigation(event) {
 }
 async function checkedNavigation(event) {
   const request=event.request, outer=new URL(request.url);
-  // Scramjet 2's default codec encodes the entire remote URL after this prefix.
-  if(!outer.pathname.startsWith("/scramjet/"))return routeNavigation(event);
+  // Controller 0.1.0 uses /~/sj/<controller id>/<frame id>/<encoded URL>.
+  // Retain the legacy prefix for older controlled tabs. Keep the frame's
+  // complete prefix on safe-search redirects rather than orphaning the request.
+  const match=outer.pathname.match(/^(\/\~\/sj\/[a-z0-9]+\/[a-z0-9]+\/)(.+)$/i)
+    ||outer.pathname.match(/^(\/scramjet\/)(.+)$/);
+  if(!match)return navigationError("Safety check",403);
+  const prefix=match[1];
   let target;
-  try{target=new URL(decodeURIComponent(outer.pathname.slice("/scramjet/".length)));}catch{return routeNavigation(event);}
+  try{target=new URL(decodeURIComponent(match[2]));}catch{return navigationError("Safety check",403);}
   if(!["http:","https:"].includes(target.protocol))return routeNavigation(event);
   try {
     const response=await fetch(new URL("/api/site-check",self.location.origin),{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({url:target.href})});
     if(!response.ok)return navigationError("Safety check",403);
     const decision=await response.json();
-    if(decision.blocked)return restrictedPage(decision.message||"No Beykert!");
+    if(decision.blocked===true)return restrictedPage(decision.message||"No Beykert!");
+    if(decision.blocked!==false)return navigationError("Safety check",403);
     if(typeof decision.url==="string"&&decision.url!==target.href&&request.method==="GET"){
       const next=new URL(decision.url);
       if(!["http:","https:"].includes(next.protocol))return navigationError("Safety check",403);
-      return Response.redirect(new URL("/scramjet/"+encodeURIComponent(next.href),self.location.origin),302);
+      return Response.redirect(new URL(prefix+encodeURIComponent(next.href),self.location.origin),302);
     }
     return routeNavigation(event);
   }catch{return navigationError("Safety check",403);}

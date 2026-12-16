@@ -7,7 +7,7 @@ async function registerSW() {
 	}
 
 	// Use the same root scope as 1.x, but wait for this worker to replace it.
-	const scriptURL = new URL("/sw.js?v=2.1.1-safety", location.href).href;
+	const scriptURL = new URL("/sw.js?v=2.1.2-frame-safety", location.href).href;
 	const registration = await workers.register(scriptURL, { updateViaCache: "none" });
 	const worker = [registration.installing, registration.waiting, registration.active]
 		.find((candidate) => candidate?.scriptURL === scriptURL);
