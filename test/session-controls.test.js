@@ -36,6 +36,12 @@ test("timed suspension and emergency maintenance invalidate sessions and permit 
   assert.equal(trackSessionSocket({headers:{cookie:member}},socket),true);
   assert.equal(trackSessionSocket({headers:{cookie:member2}},socket2),true);
   assert.equal(trackSessionSocket({headers:{cookie:unrelated}},unrelatedSocket),true);
+  assert.equal((await use(member,"GET","/admin/status")).status,403);
+  assert.deepEqual((await use(admin,"GET","/admin/status")).value.proxy,{active:3,peak:3,accepted:3,siteCheckSamples:0,siteCheckMeanMs:null});
+  await use(member,"POST","/api/site-check",{url:"https://example.com"});
+  const diagnostics=(await use(admin,"GET","/admin/status")).value.proxy;
+  assert.equal(diagnostics.siteCheckSamples,1);assert.ok(diagnostics.siteCheckMeanMs>=0);
+  assert.match((await use(admin,"GET","/admin")).value,/id="proxy-diagnostics"/);
   const descriptor=Array(1024).fill(0.05);
   const enrolled=await use(member,"POST","/api/face/enroll",{password,consent:true,embedding:descriptor});
   assert.equal(enrolled.status,200);const device=cookieOf(enrolled);
@@ -44,6 +50,8 @@ test("timed suspension and emergency maintenance invalidate sessions and permit 
   assert.equal((await use(admin,"POST","/admin/suspend",{...pause,duration:-1})).status,400);
   assert.equal((await use(admin,"POST","/admin/suspend",pause)).status,302);
   assert.equal(socket.destroyed,true);assert.equal(socket2.destroyed,true);assert.equal(unrelatedSocket.destroyed,undefined);
+  assert.equal((await use(admin,"GET","/admin/status")).value.proxy.active,1);
+  assert.equal((await use(admin,"GET","/admin/status")).value.proxy.peak,3);
   assert.equal(authenticated({headers:{cookie:member}}),false);
   assert.equal((await use(member2,"GET","/api/session-status")).status,401);
   assert.equal((await use(unrelated,"GET","/api/session-status")).status,200);

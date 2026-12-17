@@ -5,6 +5,7 @@ import { moderateImage, IMAGE_BODY_LIMIT, BLOCKED } from "./image-moderation.js"
 import { normalizeRule, setSiteRules, siteDecision, DEFAULT_BLOCK_MESSAGE } from "./site-safety.js";
 import { installFaceAuth } from "./face-auth.js";
 import { installPushNotifications } from "./push-notifications.js";
+import { proxyMonitor } from "./proxy-metrics.js";
 
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "rilanjia0001@mymail.lausd.net").trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -72,6 +73,7 @@ export function trackSessionSocket(req,socket) {
   if(!session)return false;
   session.sockets||=new Set();session.sockets.add(socket);
   socket.once("close",()=>session.sockets.delete(socket));
+  proxyMonitor.observe(socket);
   return true;
 }
 export function currentUser(req) {
@@ -142,6 +144,7 @@ function feedbackInbox() {
   return `<section id="feedback-inbox"><div class="section-heading"><h2>Feedback &amp; error reports</h2><span class="metric-note">${unread} open · ${db.feedback.length} total</span></div><p>Private reports from signed-in users. Reload to see new submissions.</p><div class="feedback-list">${rows||"<p>No reports yet.</p>"}</div></section>`;
 }
 function dashboard(message = "") {
+  const proxy = proxyMonitor.snapshot();
   const rows = db.users.map((u) => `<tr><td><button type="button" class="user-history" data-user-id="${u.id}" data-user-name="${escapeHtml(u.name)}">${escapeHtml(u.name)}</button></td><td>${escapeHtml(u.email)}</td><td><span class="status" data-user-id="${u.id}"><span class="status-dot ${isOnline(u.id) ? "online" : ""}"></span><span class="status-text">${isOnline(u.id) ? "Online" : "Offline"}</span></span></td><td class="usage-hours" data-user-id="${u.id}">${((db.usage[u.id]?.seconds || 0) / 3600).toFixed(2)} hours</td><td><div class="account-row-actions"><form method="post" action="/admin/delete" onsubmit="return confirm('Delete this account?')"><input type="hidden" name="id" value="${u.id}"><button class="danger" type="submit">Delete</button></form><button type="button" class="danger reset-trigger" data-reset-id="${u.id}" data-reset-name="${escapeHtml(u.name)}">Reset password</button><button type="button" class="secondary suspend-trigger" data-suspend-id="${u.id}" data-suspend-name="${escapeHtml(u.name)}">${isSuspended(u.id)?"Edit suspension":"End session"}</button></div>${isSuspended(u.id)?`<small class="suspension-note">Suspended until ${suspensionLabel(u.id)}</small><form method="post" action="/admin/suspend"><input type="hidden" name="id" value="${u.id}"><input type="hidden" name="action" value="lift"><button class="secondary">Lift suspension</button></form>`:""}</td></tr>`).join("");
   const siteRows = db.siteRules.map(rule=>`<div class="site-rule-row"><form method="post" action="/admin/site-rules"><input type="hidden" name="type" value="${escapeHtml(rule.type)}"><input type="hidden" name="value" value="${escapeHtml(rule.value)}"><div class="rule-label"><strong>${escapeHtml(rule.value)}</strong><small>${rule.type==="domain"?"Website":"Keyword"}</small></div><label>Message<input name="message" maxlength="300" value="${escapeHtml(rule.message)}" required></label><button type="submit">Save</button></form><form method="post" action="/admin/site-rules" onsubmit="return confirm('Remove this block rule?')"><input type="hidden" name="type" value="${escapeHtml(rule.type)}"><input type="hidden" name="value" value="${escapeHtml(rule.value)}"><input type="hidden" name="action" value="delete"><button type="submit" class="danger">Remove</button></form></div>`).join("");
   const adminHours = ((db.usage.admin?.seconds || 0) / 3600).toFixed(2);
@@ -151,6 +154,17 @@ function dashboard(message = "") {
   <div class="metric"><span class="metric-label">Your usage</span><div class="metric-value" id="admin-usage">${adminHours} hours</div><span class="metric-note">Admin browsing time</span></div>
   <div class="metric"><span class="metric-label">Registered accounts</span><div class="metric-value">${db.users.length}</div><span class="metric-note">People with browser access</span></div>
 </div>
+<section id="proxy-diagnostics">
+  <div class="section-heading"><h2>Proxy diagnostics</h2><span class="metric-note">Automatically updates every 30 seconds</span></div>
+  <div class="summary-grid" aria-label="Proxy diagnostics">
+    <div class="metric"><span class="metric-label">Active Wisp sockets</span><div class="metric-value" id="proxy-active">${proxy.active}</div><span class="metric-note">Observed by this server</span></div>
+    <div class="metric"><span class="metric-label">Peak Wisp sockets</span><div class="metric-value" id="proxy-peak">${proxy.peak}</div><span class="metric-note">Since server startup</span></div>
+    <div class="metric"><span class="metric-label">Average safety check</span><div class="metric-value" id="proxy-check">${proxy.siteCheckMeanMs===null?"—":proxy.siteCheckMeanMs+" ms"}</div><span class="metric-note">Last <span id="proxy-check-count">${proxy.siteCheckSamples}</span> checks (up to 50)</span></div>
+    <div class="metric"><span class="metric-label">Accepted Wisp sockets</span><div class="metric-value" id="proxy-total">${proxy.accepted}</div><span class="metric-note">Since server startup</span></div>
+    <div class="metric"><span class="metric-label">Process memory</span><div class="metric-value" id="proxy-memory">${Math.round(process.memoryUsage().rss/1048576)} MB</div><span class="metric-note">Node.js resident memory</span></div>
+  </div>
+  <p class="metric-note">Sockets are not people. These counters reset on restart and cannot see connections rejected by Azure before reaching the app. A safety check measures the website policy decision, not page load time.</p>
+</section>
 <section id="accounts-section"><div class="section-heading"><h2>Accounts</h2><span class="metric-note">Automatically updates every 30 seconds</span></div><input id="account-search" type="search" placeholder="Search accounts by name or email" aria-label="Search accounts"><div class="account-table-scroll" role="region" aria-label="Accounts table" tabindex="0"><table id="accounts-table"><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Usage</th><th scope="col">Action</th></tr></thead><tbody>${rows || '<tr><td colspan="5">No accounts yet.</td></tr>'}</tbody></table></div></section>
 ${feedbackInbox()}
 <section id="site-rules"><div class="section-heading"><h2>Website &amp; keyword restrictions</h2><span class="metric-note">${db.siteRules.length} custom rules</span></div><p>Block a domain and its subdomains, or a keyword/phrase entered in the browser search bar. Choose the notice shown when a rule matches.</p><form class="site-rule-add" method="post" action="/admin/site-rules"><label>Rule type<select name="type"><option value="domain">Website</option><option value="keyword">Keyword / phrase</option></select></label><label>Website or keyword<input name="value" maxlength="253" placeholder="example.org or a phrase" required></label><label>Blocked message<input name="message" maxlength="300" value="${DEFAULT_BLOCK_MESSAGE}" required></label><button type="submit">Add rule</button></form><div class="site-rule-list">${siteRows || '<p>No custom restrictions yet.</p>'}</div><p class="metric-note">Existing family DNS filtering stays enabled. Keyword notices apply to Bobert’s address/search bar, not every search inside an external website.</p></section><section><h2>Capacity</h2><form method="post" action="/admin/capacity"><label>Concurrent accounts (1–10)<input type="number" name="limit" min="1" max="10" value="${maxConcurrentPeople}" required></label><button>Save limit</button></form><p>Server process memory: ${Math.round(process.memoryUsage().rss/1048576)} MB</p></section><dialog id="history-dialog" class="history-dialog"><button type="button" class="close-history" id="history-close">Close</button><h2 id="history-title">Account history</h2><p>Searches entered in the browser and websites opened through its navigation controls. In-page clicks and searches inside external websites may not appear.</p><table><thead><tr><th>Time</th><th>Type</th><th>Search or website</th></tr></thead><tbody id="history-body"></tbody></table></dialog><dialog id="reset-dialog" class="reset-dialog"><h2>Reset password</h2><p id="reset-name"></p><form method="post" action="/admin/reset-password"><input type="hidden" id="reset-id" name="id"><label for="reset-new-password">New password (8–256 characters)</label><input id="reset-new-password" type="password" name="password" minlength="8" maxlength="256" autocomplete="new-password" required><button type="submit">Save password</button><button type="button" class="cancel" id="reset-cancel">Cancel</button></form></dialog><dialog id="suspend-dialog" class="reset-dialog"><h2>End session</h2><p id="suspend-name"></p><form method="post" action="/admin/suspend"><input type="hidden" id="suspend-id" name="id"><label for="suspend-duration">Suspend access for</label><div class="suspend-fields"><input id="suspend-duration" name="duration" type="number" min="1" max="525600" value="30" required><select name="unit" aria-label="Duration unit"><option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option></select></div><p>Ends all sessions for this account immediately. Sign-in is restored automatically when the suspension expires.</p><button type="submit" class="danger">End session</button><button type="button" id="suspend-cancel" class="cancel">Cancel</button></form></dialog><dialog id="add-account-dialog" class="reset-dialog"><h2>Add an account</h2><form action="/admin/add" method="post"><label for="name">Full name</label><input id="name" name="name" maxlength="80" required><label for="email">Email</label><input id="email" type="email" name="email" maxlength="200" required><label for="password">Password (8+ characters)</label><input id="password" type="password" name="password" minlength="8" maxlength="256" autocomplete="new-password" required><button type="submit">Create account</button><button type="button" class="cancel" id="add-cancel">Cancel</button></form></dialog></main><script>
@@ -207,6 +221,14 @@ ${feedbackInbox()}
       }
       document.getElementById("admin-usage").textContent = Number(data.adminHours).toFixed(2) + " hours";
       document.getElementById("online-count").textContent = data.onlineCount + " / " + data.limit;
+      if (data.proxy) {
+        document.getElementById("proxy-active").textContent = data.proxy.active;
+        document.getElementById("proxy-peak").textContent = data.proxy.peak;
+        document.getElementById("proxy-total").textContent = data.proxy.accepted;
+        document.getElementById("proxy-check-count").textContent = data.proxy.siteCheckSamples;
+        document.getElementById("proxy-check").textContent = data.proxy.siteCheckMeanMs === null ? "—" : data.proxy.siteCheckMeanMs + " ms";
+        document.getElementById("proxy-memory").textContent = data.rssMB + " MB";
+      }
     } catch { /* Keep previous status if network is unavailable. */ }
   }
   setInterval(refreshStatuses, 30000);
@@ -434,12 +456,14 @@ export function installAuth(fastify) {
     online: Object.fromEntries(db.users.map((u) => [u.id, isOnline(u.id)])),
     hours: Object.fromEntries(db.users.map((u) => [u.id, (db.usage[u.id]?.seconds || 0) / 3600])),
     adminHours: (db.usage.admin?.seconds || 0) / 3600,
-    onlineCount: activePeople().size, limit:maxConcurrentPeople, rssMB:Math.round(process.memoryUsage().rss/1048576)
+    onlineCount: activePeople().size, limit:maxConcurrentPeople, rssMB:Math.round(process.memoryUsage().rss/1048576), proxy:proxyMonitor.snapshot()
   }));
   fastify.post("/api/site-check", {bodyLimit:16384}, async (req,reply) => {
     if (!validOrigin(req)) return reply.code(403).send({error:"Invalid origin"});
     if (typeof req.body?.url !== "string" || req.body.url.length > 4096 || (req.body.input!==undefined&&(typeof req.body.input!=="string"||req.body.input.length>4096))) return reply.code(400).send({error:"Invalid URL"});
+    const started = performance.now();
     try { return await siteDecision(req.body.url,req.body.input); } catch { return reply.code(400).send({error:"Invalid URL"}); }
+    finally { proxyMonitor.recordCheck(performance.now()-started); }
   });
   fastify.post("/admin/site-rules", async (req,reply) => {
     if (!validOrigin(req)||!moderator(req)) return reply.code(403).send("Administrator only");
