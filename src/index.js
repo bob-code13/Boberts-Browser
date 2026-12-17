@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
-import { installAuth, trackSessionSocket } from "./accounts.js";
+import { installAuth, trackSessionSocket, flushPendingUsage } from "./accounts.js";
+import { createUpgradeHandler } from "./upgrade-handler.js";
 import { familyDns, hostnameBlacklist } from "./site-safety.js";
 import { installBobertGPT } from "./bobertgpt.js";
 import { createRequire } from "node:module";
@@ -36,10 +37,7 @@ const fastify = Fastify({
 				res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
 				handler(req, res);
 			})
-			.on("upgrade", (req, socket, head) => {
-				if (req.url.split("?")[0] === "/wisp/" && trackSessionSocket(req, socket)) wisp.routeRequest(req, socket, head);
-				else socket.end();
-			});
+			.on("upgrade", createUpgradeHandler(trackSessionSocket, (req,socket,head)=>wisp.routeRequest(req,socket,head)));
 	},
 });
 
@@ -93,6 +91,7 @@ process.on("SIGTERM", shutdown);
 
 function shutdown() {
 	console.log("SIGTERM signal received: closing HTTP server");
+	try { flushPendingUsage(); } catch { console.error("Unable to save pending usage on shutdown"); }
 	fastify.close();
 	process.exit(0);
 }

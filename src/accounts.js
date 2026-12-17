@@ -6,6 +6,7 @@ import { normalizeRule, setSiteRules, siteDecision, DEFAULT_BLOCK_MESSAGE } from
 import { installFaceAuth } from "./face-auth.js";
 import { installPushNotifications } from "./push-notifications.js";
 import { proxyMonitor } from "./proxy-metrics.js";
+import { createUsageWriter } from "./usage-writer.js";
 
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "rilanjia0001@mymail.lausd.net").trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -34,12 +35,14 @@ const REPORT_LIMIT = 500;
 db.maintenance = db.maintenance === true;
 setSiteRules(db.siteRules);
 if(Number.isInteger(db.maxConcurrentPeople)&&db.maxConcurrentPeople>=1&&db.maxConcurrentPeople<=10)maxConcurrentPeople=db.maxConcurrentPeople;
-function saveDb() {
+const usageWriter=createUsageWriter(()=>{
   mkdirSync(dirname(dataFile), { recursive: true });
   const temp = dataFile + ".tmp";
   writeFileSync(temp, JSON.stringify(db), { mode: 0o600 });
   renameSync(temp, dataFile);
-}
+});
+function saveDb(){usageWriter.writeNow();}
+export function flushPendingUsage(){usageWriter.flush();}
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
@@ -426,7 +429,7 @@ export function installAuth(fastify) {
     if (entry.last && now - entry.last <= 90000 && now >= entry.last) entry.seconds += Math.min((now - entry.last) / 1000, 60);
     entry.last = now;
     db.usage[user.id] = entry;
-    saveDb();
+    usageWriter.schedule();
     return { ok: true, hours: Number((entry.seconds / 3600).toFixed(2)) };
   });
   fastify.post("/api/activity", { bodyLimit: 4096 }, async (req, reply) => {

@@ -9,8 +9,9 @@ if(!document.body.classList.contains("bb-login")&&location.pathname!=="/login"&&
  let checking=false;
  async function checkSession(){
   if(checking)return;checking=true;
-  try{const res=await fetch("/api/session-status",{cache:"no-store"});
-   if(res.status===503){location.replace("/");return;}
+  try{const res=await fetch("/api/session-status",{cache:"no-store",signal:AbortSignal.timeout(10000)});
+   // A platform-generated 503 is not necessarily intentional maintenance.
+   if(res.status===503){const state=await res.json().catch(()=>null);if(state?.maintenance===true)location.replace("/");return;}
    if(res.status===401||res.status===403){location.replace("/login");return;}
   }catch{}finally{checking=false;}
  }
