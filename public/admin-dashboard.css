@@ -1,0 +1,32 @@
+/* Navigation only: keep the original admin form and button styles. */
+body.bb-admin main{margin-top:24px}
+body.bb-admin .admin-nav{
+ display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:thin;
+ background:var(--bb-bg,#fff);border:1px solid var(--bb-border,#d6e0ef);
+ padding:6px;border-radius:12px;margin:18px 0 22px;position:sticky;top:10px;z-index:20;
+}
+body.bb-admin .admin-nav a{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+ flex:1 0 auto;text-decoration:none;font:600 14px var(--bb-font,system-ui);
+ color:var(--bb-text,#203047);border-radius:8px;padding:11px 15px;
+}
+body.bb-admin .admin-nav a:hover{background:var(--bb-hover,#e9eef7)}
+body.bb-admin .admin-nav a[aria-current="page"]{background:var(--bb-action,#1964cb);color:var(--bb-action-text,#fff)}
+body.bb-admin .admin-nav a:focus-visible{outline:2px solid var(--bb-focus,#2563eb);outline-offset:-2px}
+body.bb-admin .admin-nav-count{
+ display:inline-grid;place-items:center;min-width:22px;height:22px;padding-inline:5px;
+ border-radius:999px;background:var(--bb-soft,#e4edfc);color:var(--bb-soft-text,#2358a4);font-size:12px;
+}
+body.bb-admin [data-admin-panel]{scroll-margin-top:85px}
+body.bb-admin .feedback-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+body.bb-admin .feedback-toolbar label{margin:0}
+body.bb-admin .feedback-toolbar select{width:auto;min-width:150px;margin:0;background:var(--bb-field,#fff);color:var(--bb-text,#203047);border-color:var(--bb-border,#d6e0ef)}
+body.bb-admin .feedback-toolbar .feedback-refresh{margin:0 0 0 auto}
+body.bb-admin .feedback-toolbar .feedback-refresh button{margin:0}
+body.bb-admin #overview .summary-grid{margin-top:0}
+@media(max-width:640px){
+ body.bb-admin main{margin-top:14px}
+ body.bb-admin .admin-nav{top:4px;margin-block:14px;gap:3px}
+ body.bb-admin .admin-nav a{padding:10px 12px}
+ body.bb-admin .feedback-toolbar .feedback-refresh{margin-left:0}
+}
