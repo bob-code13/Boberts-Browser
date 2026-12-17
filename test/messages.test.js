@@ -32,7 +32,20 @@ test("private and group messaging permissions, replies, edits, rejected reaction
   let rows=await good(req(1,"GET","/api/messages?peer="+users[0].id));assert.equal(rows[0].text,"edited");assert.ok(rows[0].editedAt);assert.equal(rows[0].reactions,undefined);
   assert.equal((await post(1,"/api/message-action",{id:m.id,action:"react",emoji:"👍"})).statusCode,400);
   rows=await good(req(1,"GET","/api/messages?peer="+users[0].id));assert.equal(rows[0].reactions,undefined);
+  await good(post(0,"/api/typing",{target:id,group:false,typing:true}));
+  assert.deepEqual((await good(req(1,"GET","/api/messages?peer="+users[0].id+"&typing=1"))).typing,[{id:users[0].id,name:"a"}]);
+  assert.deepEqual((await good(req(2,"GET","/api/messages?peer="+users[0].id+"&typing=1"))).typing,[]);
+  assert.equal((await req(0,"POST","/api/typing",{target:id,group:false,typing:true},{origin:"https://untrusted.example"})).statusCode,403);
+  await good(post(0,"/api/typing",{target:id,group:false,typing:false}));
+  assert.deepEqual((await good(req(1,"GET","/api/messages?peer="+users[0].id+"&typing=1"))).typing,[]);
   const g=await good(post(0,"/api/groups",{action:"create",name:"Test group",members:[id,users[2].id]}));
+  assert.equal((await post(3,"/api/typing",{target:g.id,group:true,typing:true})).statusCode,404);
+  await good(post(0,"/api/typing",{target:g.id,group:true,typing:true}));
+  assert.deepEqual((await good(req(1,"GET","/api/group-messages?id="+g.id+"&typing=1"))).typing,[{id:users[0].id,name:"a"}]);
+  assert.equal((await req(3,"GET","/api/group-messages?id="+g.id+"&typing=1")).statusCode,404);
+  const realNow=Date.now,start=realNow();
+  try{Date.now=()=>start+7000;assert.deepEqual((await good(req(1,"GET","/api/group-messages?id="+g.id+"&typing=1"))).typing,[]);}
+  finally{Date.now=realNow;}
   await good(post(0,"/api/group-messages",{id:g.id,text:"group hello"}));
   const [gm]=await good(req(1,"GET","/api/group-messages?id="+g.id));
   assert.equal((await post(3,"/api/message-action",{group:g.id,id:gm.id,action:"react",emoji:"👍"})).statusCode,404);
